@@ -1,1 +1,37 @@
-{ "name": "HERO GOALS — Planejador Tático & Diário", "short_name": "Hero Goals", "description": "Planejador tático multiano de metas, missões com evidência, diário e conquistas", "start_url": "./index.html", "scope": "./", "display": "standalone", "background_color": "#0b1120", "theme_color": "#0f172a", "orientation": "portrait", "icons": \[ { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" } \] }
+{
+  "id": "./",
+  "name": "HERO GOALS — Planejador Tático & Diário Multiano",
+  "short_name": "Hero Goals",
+  "description": "Planejador gamificado de metas multiano, missões com evidência, diário tático e conquistas.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "lang": "pt-BR",
+  "categories": [
+    "productivity",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

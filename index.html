@@ -2,7 +2,7 @@
 <html lang="pt-BR" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#0f172a">
     <meta name="mobile-web-app-capable" content="yes">
@@ -12,6 +12,7 @@
     <link rel="manifest" href="./manifest.json">
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
     <title>HERO GOALS — Planejador Tático & Diário Multiano</title>
 
     <!-- Tailwind CSS -->
@@ -117,6 +118,7 @@
             z-index: 9999;
         }
         .pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+        .pt-safe { padding-top: env(safe-area-inset-top); }
 
         /* 5 Temas de Página do Diário */
         .theme-pautado {
@@ -232,7 +234,7 @@
     <div id="toast-container" class="fixed top-20 right-4 left-4 md:left-auto z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm ml-auto"></div>
 
     <!-- CABEÇALHO -->
-    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 shadow-lg">
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 shadow-lg pt-safe">
         <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <!-- Marca -->
             <div class="flex items-center gap-3">
@@ -724,6 +726,22 @@
                 <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
+            <!-- Instalação do App (PWA) -->
+            <div id="pwa-install-card" class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-mobile-screen-button accent-text"></i> Instalar no Celular
+                    </span>
+                    <span id="pwa-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Web</span>
+                </div>
+                <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden w-full accent-bg text-slate-950 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-download"></i> Instalar App Agora
+                </button>
+                <p id="pwa-install-hint" class="text-[11px] text-slate-400 leading-relaxed">
+                    No <strong>Android (Chrome)</strong>: toque no menu (⋮) → <em>Instalar aplicativo</em>. No <strong>iPhone (Safari)</strong>: toque em <em>Compartilhar</em> → <em>Adicionar à Tela de Início</em>.
+                </p>
+            </div>
+
             <!-- Seletor dos 4 Temas dentro de Configurações -->
             <div class="space-y-2">
                 <label class="text-xs font-bold uppercase text-slate-300">Tema de Cores do App</label>
@@ -773,6 +791,10 @@
                     <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
                 </label>
             </div>
+
+            <button onclick="load44TemplateGoals()" class="w-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-amber-300 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Carregar Pack Base (44 Metas 2027)
+            </button>
 
             <div class="pt-2 border-t border-slate-800 space-y-2">
                 <button onclick="openWipeConfirmModal()" class="w-full bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-rose-200 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition">
@@ -870,14 +892,6 @@
             { id: 'a30', title: 'Lenda do Planejador', how: 'Alcance 2.000 XP acumulados.', why: 'Você dominou metas, missões e diário.', xp: 500, icon: 'fa-trophy', check: s => s.xp >= 2000 }
         ];
 
-        const MONTHLY_CHALLENGES = [
-            { id: 'mc1', title: 'Caminhada sem telas', desc: 'Faça uma caminhada ao ar livre (orla, parque ou trilha) deixando o celular no bolso por 30 min.', level: 'Leve' },
-            { id: 'mc2', title: 'Receita fora da rotina', desc: 'Prepare um prato ou bebida que você nunca fez antes e registre uma foto no Diário.', level: 'Leve' },
-            { id: 'mc3', title: 'Leitura deslocada', desc: 'Leia ao menos 15 páginas de um tema fora do seu nicho habitual.', level: 'Moderado' },
-            { id: 'mc4', title: 'Revisão de rota', desc: 'Atualize prazos e quebre 1 meta grande em 2 missões práticas com evidência.', level: 'Moderado' },
-            { id: 'mc5', title: 'Encontro intencional', desc: 'Tenha uma conversa longa e presente com alguém importante sem pressa.', level: 'Intenso' },
-            { id: 'mc6', title: 'Carta para o próximo ano', desc: 'Escreva uma página no Diário vinculada a uma meta do próximo ano no seletor.', level: 'Intenso' }
-        ];
 
         // 60 desafios distintos (5 por mês cobrindo 100% do catálogo no ano)
         const SIXTY_CHALLENGES = [
@@ -1679,9 +1693,13 @@
         function populateMissionGoalSelects() {
             const filterSel = document.getElementById('mission-goal-filter');
             const modalSel = document.getElementById('mission-goal-id');
+            const prevFilter = filterSel.value || 'all';
+            const prevModal = modalSel.value || '';
             const opts = state.goals.map(g => `<option value="${g.id}">${g.year} • ${g.title}</option>`).join('');
             filterSel.innerHTML = '<option value="all">Todas as Metas</option>' + opts;
             modalSel.innerHTML = opts || '<option value="">Cadastre uma meta primeiro</option>';
+            if ([...filterSel.options].some(o => o.value === prevFilter)) filterSel.value = prevFilter;
+            if (prevModal && [...modalSel.options].some(o => o.value === prevModal)) modalSel.value = prevModal;
         }
 
         function openMissionModal(id = null, presetGoalId = null) {
@@ -1837,6 +1855,7 @@
                 document.getElementById('diary-theme-select').value = d.theme || 'theme-pautado';
                 document.getElementById('diary-date-input').value = d.date;
                 document.getElementById('diary-goal-link').value = d.goalId || '';
+                if (cSel) cSel.value = d.challengeId || '';
                 document.getElementById('diary-title-input').value = d.title;
                 document.getElementById('diary-tag-name').value = d.tag || '';
                 document.getElementById('diary-tag-color').value = d.tagColor || '#10b981';
@@ -1849,6 +1868,7 @@
                 document.getElementById('diary-tag-name').value = '';
                 document.getElementById('diary-content-input').value = '';
                 document.getElementById('diary-goal-link').value = '';
+                if (cSel) cSel.value = '';
             }
             updateDiaryEditorTheme();
             renderPresetSwatches();
@@ -1857,7 +1877,7 @@
 
         function closeDiaryModal() { document.getElementById('diary-modal').classList.add('hidden'); }
         function updateDiaryEditorTheme() {
-            document.getElementById('diary-editor-surface').className = `${document.getElementById('diary-theme-select').value} rounded-2xl p-4`;
+            document.getElementById('diary-editor-surface').className = `${document.getElementById('diary-theme-select').value} rounded-2xl p-5 flex-1 min-h-[300px] flex flex-col`;
         }
 
         function handleDiaryPhoto(e) {
@@ -2135,10 +2155,14 @@
             evaluateAchievements();
             saveState();
             const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
+            a.href = url;
             a.download = `hero-goals-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
             a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
             toast('Backup JSON exportado!', 'border-emerald-400', true);
         }
 
@@ -2159,6 +2183,7 @@
                 }
             };
             reader.readAsText(file);
+            e.target.value = '';
         }
 
         function openWipeConfirmModal() {
@@ -2204,14 +2229,82 @@
             switchTab(currentTab);
         }
 
+        let deferredInstallPrompt = null;
+
+        function isStandaloneApp() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function updatePWAInstallUI() {
+            const btn = document.getElementById('pwa-install-btn');
+            const badge = document.getElementById('pwa-status-badge');
+            const hint = document.getElementById('pwa-install-hint');
+            if (!btn || !badge || !hint) return;
+            if (isStandaloneApp()) {
+                badge.textContent = 'Instalado';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+                btn.classList.add('hidden');
+                hint.textContent = 'App rodando em modo instalado no seu dispositivo.';
+            } else if (deferredInstallPrompt) {
+                badge.textContent = 'Pronto p/ instalar';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full accent-soft accent-text';
+                btn.classList.remove('hidden');
+                hint.textContent = 'Toque no botão acima para instalar direto na tela inicial.';
+            }
+        }
+
+        async function triggerPWAInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+                toast('App instalado! Abra pela tela inicial.', 'border-emerald-400', true);
+            }
+            deferredInstallPrompt = null;
+            updatePWAInstallUI();
+        }
+
+        function load44TemplateGoals() {
+            const defaults = build44DefaultGoals();
+            const existingTitles = new Set(state.goals.map(g => g.title.toLowerCase()));
+            const toAdd = defaults.filter(g => !existingTitles.has(g.title.toLowerCase()));
+            if (!toAdd.length) {
+                return toast('Todas as 44 metas padrão já estão na sua lista.', 'border-sky-400');
+            }
+            state.goals = [...toAdd, ...state.goals];
+            state.activeYear = 2027;
+            if (!state.years.includes(2027)) state.years.push(2027);
+            state.years.sort((a, b) => a - b);
+            saveState();
+            renderYearSelect();
+            renderAll();
+            closeSettingsModal();
+            toast(`${toAdd.length} metas de 2027 carregadas!`, 'border-emerald-400', true);
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            updatePWAInstallUI();
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            updatePWAInstallUI();
+            toast('HERO GOALS instalado com sucesso!', 'border-emerald-400', true);
+        });
+
         // Registro do Service Worker para funcionamento PWA no GitHub Pages
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
             });
         }
 
-        window.addEventListener('DOMContentLoaded', initUI);
+        window.addEventListener('DOMContentLoaded', () => {
+            initUI();
+            updatePWAInstallUI();
+        });
     </script>
 </body>
 </html>
