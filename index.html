@@ -231,7 +231,7 @@
 </head>
 <body class="pb-24 md:pb-10">
     <canvas id="fx-canvas"></canvas>
-    <div id="toast-container" class="fixed top-20 right-4 left-4 md:left-auto z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm ml-auto"></div>
+    <div id="toast-container" class="fixed top-[calc(env(safe-area-inset-top)+4.75rem)] left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] max-w-sm z-[70] flex flex-col items-center gap-2.5 pointer-events-none"></div>
 
     <!-- CABEÇALHO -->
     <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 shadow-lg pt-safe">
@@ -285,7 +285,7 @@
                         <i class="fa-solid fa-bell"></i>
                         <span id="notif-dot" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
                     </button>
-                    <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 glass-panel rounded-2xl p-3 border border-slate-700 shadow-2xl z-50 space-y-2">
+                    <div id="notif-dropdown" class="hidden fixed left-1/2 -translate-x-1/2 top-[calc(env(safe-area-inset-top)+4.75rem)] w-[calc(100vw-2rem)] max-w-sm sm:absolute sm:left-auto sm:translate-x-0 sm:right-0 sm:top-full sm:mt-2 sm:w-80 glass-panel rounded-2xl p-3.5 border border-slate-700 shadow-2xl z-[65] space-y-2">
                         <div class="flex items-center justify-between px-1">
                             <span class="text-xs font-bold text-white uppercase tracking-wider">Notificações</span>
                             <button onclick="clearNotifications()" class="text-[10px] text-slate-400 hover:text-white">Limpar</button>
@@ -658,7 +658,10 @@
                     <i class="fa-solid fa-camera"></i> Foto Evidência
                     <input type="file" accept="image/*" capture="environment" onchange="handleMissionPhoto(event)" class="hidden">
                 </label>
-                <span id="mission-photo-status" class="text-[11px] text-slate-400">Nenhuma foto</span>
+                <div class="flex items-center gap-2">
+                    <span id="mission-photo-status" class="text-[11px] text-slate-400">Nenhuma foto</span>
+                    <button id="mission-photo-clear-btn" type="button" onclick="clearMissionPhoto()" class="hidden text-[10px] text-rose-400 hover:text-rose-300 font-bold">Remover</button>
+                </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button onclick="closeMissionModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm">Cancelar</button>
@@ -800,6 +803,7 @@
                 <button onclick="openWipeConfirmModal()" class="w-full bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-rose-200 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition">
                     <i class="fa-solid fa-trash-can"></i> Limpar Todos os Dados (Começar do Zero)
                 </button>
+                <p id="storage-status-info" class="text-[10px] text-emerald-400/90 text-center">Armazenamento: IndexedDB ativo (alta capacidade p/ fotos)</p>
                 <p class="text-[10px] text-slate-400 text-center">Apaga metas, missões, diário, XP, conquistas e desafios salvos neste navegador.</p>
             </div>
         </div>
@@ -827,6 +831,27 @@
         </div>
     </div>
 
+
+    <!-- MODAL: CONFIRMAÇÃO DE EXCLUSÃO DE ITEM -->
+    <div id="delete-confirm-modal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-5 w-full max-w-sm space-y-4 animate-slide-up border border-rose-500/50">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-trash-can"></i>
+                </div>
+                <div>
+                    <h3 id="delete-confirm-title" class="font-display font-bold text-xl text-white">Confirmar Exclusão?</h3>
+                    <p class="text-[11px] text-rose-300">Esta ação não pode ser desfeita.</p>
+                </div>
+            </div>
+            <p id="delete-confirm-body" class="text-xs text-slate-300 leading-relaxed"></p>
+            <div class="flex justify-end gap-2 pt-1">
+                <button onclick="closeDeleteConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Cancelar</button>
+                <button onclick="executePendingDelete()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Sim, Excluir</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: RETROSPECTIVA (MENSAL OU ANUAL) -->
     <div id="retro-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-2xl p-5 w-full max-w-md space-y-4 animate-slide-up border border-amber-400/50">
@@ -849,6 +874,85 @@
 
     <script>
         const STORAGE_KEY = 'HERO_GOALS_MULTIANO_V3';
+        const IDB_NAME = 'HERO_GOALS_DB';
+        const IDB_STORE = 'kv';
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getLocalDateStr(d = new Date()) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function getLocalDateTimeStr(d = new Date()) {
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            const ss = String(d.getSeconds()).padStart(2, '0');
+            return `${getLocalDateStr(d)}T${hh}:${mm}:${ss}`;
+        }
+
+        function openHeroDB() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) return reject(new Error('No IndexedDB'));
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+                        req.result.createObjectStore(IDB_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbGetState() {
+            try {
+                const db = await openHeroDB();
+                return await new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (_) {
+                return null;
+            }
+        }
+
+        async function idbSetState(data) {
+            const db = await openHeroDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put(data, STORAGE_KEY);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function idbClearState() {
+            try {
+                const db = await openHeroDB();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).delete(STORAGE_KEY);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch (_) {}
+        }
+
+        let pendingDeleteAction = null;
+        let currentDiaryTags = [];
+
         const RANK_XP = { C: 120, B: 240, A: 400, S: 650 };
         const MISSION_XP = { C: 80, B: 150, A: 260, S: 400 };
         const TAG_SWATCHES = ['#f97316', '#38bdf8', '#10b981', '#ec4899', '#eab308', '#8b5cf6', '#ef4444', '#14b8a6'];
@@ -1070,10 +1174,30 @@
             return defaultState();
         }
 
+        let storageQuotaWarned = false;
+
         function saveState() {
+            state._updatedAt = Date.now();
+            // 1. Gravação principal em IndexedDB (suporta centenas de MB de fotos)
+            idbSetState(state).catch(() => {
+                if (!storageQuotaWarned) {
+                    storageQuotaWarned = true;
+                    toast('Atenção: espaço de armazenamento do dispositivo quase cheio. Exporte um backup JSON!', 'border-rose-500');
+                }
+            });
+            // 2. Espelho rápido em localStorage (se estourar ~5MB por fotos, avisa sem perder dados no IndexedDB)
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            } catch (_) {}
+                const info = document.getElementById('storage-status-info');
+                if (info) info.textContent = 'Armazenamento: IndexedDB + LocalStorage sincronizados';
+            } catch (err) {
+                const info = document.getElementById('storage-status-info');
+                if (info) info.textContent = 'Armazenamento: IndexedDB ativo (fotos excederam 5MB do LocalStorage)';
+                if (!storageQuotaWarned) {
+                    storageQuotaWarned = true;
+                    toast('Limite de 5MB do LocalStorage atingido — seus dados e fotos seguem salvos no IndexedDB. Faça backup JSON periodicamente.', 'border-amber-400');
+                }
+            }
         }
 
         function getGoalProgress(goalId) {
@@ -1094,11 +1218,12 @@
 
         // Notificação lateral estilosa de prêmio / conquista
         function toast(msg, border = 'border-amber-400', isPrize = false) {
+            const safeMsg = escapeHtml(msg);
             const el = document.createElement('div');
-            el.className = `${isPrize ? 'prize-toast' : 'glass-panel border-l-4 ' + border} text-white text-xs font-semibold px-4 py-3.5 rounded-2xl shadow-2xl animate-slide-up flex items-center gap-3`;
+            el.className = `${isPrize ? 'prize-toast' : 'glass-panel border-l-4 ' + border} w-full text-white text-xs font-semibold px-4 py-3.5 rounded-2xl shadow-2xl animate-slide-up flex items-center gap-3`;
             el.innerHTML = isPrize
-                ? `<div class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/60 flex items-center justify-center text-amber-300 shrink-0"><i class="fa-solid fa-award text-base"></i></div><div><span class="block text-[10px] uppercase tracking-wider text-amber-300 font-bold">Recompensa Registrada</span><span>${msg}</span></div>`
-                : `<span>${msg}</span>`;
+                ? `<div class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/60 flex items-center justify-center text-amber-300 shrink-0"><i class="fa-solid fa-award text-base"></i></div><div class="min-w-0 flex-1 break-words leading-snug"><span class="block text-[10px] uppercase tracking-wider text-amber-300 font-bold">Recompensa Registrada</span><span>${safeMsg}</span></div>`
+                : `<span class="min-w-0 flex-1 break-words leading-snug">${safeMsg}</span>`;
             document.getElementById('toast-container').appendChild(el);
             setTimeout(() => el.remove(), isPrize ? 4200 : 3000);
         }
@@ -1228,7 +1353,7 @@
                         id: `goal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                         year: val,
                         deadline: '',
-                        timeline: [{ date: new Date().toISOString().slice(0, 10), type: 'carry', text: `Exportada como pendência de ${state.activeYear}` }]
+                        timeline: [{ date: getLocalDateStr(), type: 'carry', text: `Exportada como pendência de ${state.activeYear}` }]
                     });
                 });
                 toast(`${pending.length} meta(s) pendente(s) exportada(s) para ${val}!`, 'border-emerald-400', true);
@@ -1254,7 +1379,7 @@
                     id: `goal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                     year: nextYear,
                     deadline: '',
-                    timeline: [{ date: new Date().toISOString().slice(0, 10), type: 'carry', text: `Exportada como pendência de ${state.activeYear}` }]
+                    timeline: [{ date: getLocalDateStr(), type: 'carry', text: `Exportada como pendência de ${state.activeYear}` }]
                 });
             });
             saveState();
@@ -1267,7 +1392,7 @@
         function pushNotification(id, title, body, type) {
             state.notifications = state.notifications || [];
             if (state.notifications.some(n => n.id === id)) return;
-            state.notifications.unshift({ id, title, body, type, date: new Date().toISOString().slice(0, 10) });
+            state.notifications.unshift({ id, title, body, type, date: getLocalDateStr() });
             saveState();
             renderNotifications();
         }
@@ -1323,6 +1448,15 @@
             renderNotifications();
         }
 
+        document.addEventListener('click', (e) => {
+            const panel = document.getElementById('notif-dropdown');
+            const bell = document.getElementById('notif-bell-btn');
+            if (!panel || panel.classList.contains('hidden')) return;
+            if (!panel.contains(e.target) && (!bell || !bell.contains(e.target))) {
+                panel.classList.add('hidden');
+            }
+        });
+
         function clearNotifications() {
             state.notifications = [];
             saveState();
@@ -1338,44 +1472,27 @@
             }
             const container = document.getElementById('notif-list');
             if (!container) return;
-            container.innerHTML = list.map(n => `
+            container.innerHTML = list.map((n, idx) => `
                 <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 space-y-1">
-                    <p class="text-xs font-bold text-white">${n.title}</p>
-                    <p class="text-[11px] text-slate-400">${n.body}</p>
-                    <button onclick="openDiaryModal(); document.getElementById('diary-title-input').value='${n.title.replace(/'/g, '')}'; document.getElementById('notif-dropdown').classList.add('hidden');" class="text-[10px] font-bold accent-text">Abrir no Diário →</button>
+                    <p class="text-xs font-bold text-white break-words">${escapeHtml(n.title)}</p>
+                    <p class="text-[11px] text-slate-400 break-words leading-snug">${escapeHtml(n.body)}</p>
+                    <button onclick="openNotificationInDiary(${idx})" class="text-[10px] font-bold accent-text">Abrir no Diário →</button>
                 </div>
             `).join('') || '<p class="text-xs text-slate-400 text-center py-3">Nenhuma notificação pendente.</p>';
         }
 
-        function burstConfetti() {
-            const canvas = document.getElementById('fx-canvas');
-            const ctx = canvas.getContext('2d');
-            canvas.width = innerWidth;
-            canvas.height = innerHeight;
-            const colors = ['#f97316', '#3b82f6', '#10b981', '#ff2a85', '#f59e0b'];
-            const parts = Array.from({ length: 48 }, () => ({
-                x: canvas.width / 2,
-                y: canvas.height / 2,
-                vx: (Math.random() - 0.5) * 14,
-                vy: (Math.random() - 0.85) * 13,
-                color: colors[Math.floor(Math.random() * colors.length)],
-                life: 45
-            }));
-            (function step() {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                parts.forEach(p => {
-                    p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.life--;
-                    ctx.fillStyle = p.color;
-                    ctx.fillRect(p.x, p.y, 6, 6);
-                });
-                if (parts.some(p => p.life > 0)) requestAnimationFrame(step);
-            })();
-        }
 
         // Cálculo de XP com prazo (planner)
+        function openNotificationInDiary(idx) {
+            const n = (state.notifications || [])[idx];
+            openDiaryModal();
+            if (n) document.getElementById('diary-title-input').value = n.title;
+            document.getElementById('notif-dropdown').classList.add('hidden');
+        }
+
         function calcDeadlineXP(baseXP, deadlineStr) {
             if (!deadlineStr) return { xp: baseXP, label: 'Sem prazo', onTime: false };
-            const today = new Date().toISOString().slice(0, 10);
+            const today = getLocalDateStr();
             if (today <= deadlineStr) {
                 const bonus = Math.round(baseXP * 0.15);
                 return { xp: baseXP + bonus, label: `No prazo (+${bonus} bônus)`, onTime: true };
@@ -1408,18 +1525,6 @@
             renderAll();
         }
 
-        function addNewYear() {
-            const input = prompt('Digite o ano para adicionar (ex: 2031):');
-            const y = Number(input);
-            if (!y || y < 2020 || y > 2050) return;
-            if (!state.years.includes(y)) state.years.push(y);
-            state.years.sort((a, b) => a - b);
-            state.activeYear = y;
-            saveState();
-            renderYearSelect();
-            renderAll();
-            toast(`Ano ${y} adicionado!`);
-        }
 
         function switchTab(tab) {
             currentTab = tab;
@@ -1525,8 +1630,8 @@
                                         <i class="fa-solid fa-star"></i>
                                     </button>
                                 </div>
-                                <h4 class="font-bold text-base text-white ${done ? 'line-through text-slate-400' : ''}">${g.title}</h4>
-                                <p class="text-xs text-slate-300/80 line-clamp-2">${g.desc || ''}</p>
+                                <h4 class="font-bold text-base text-white ${done ? 'line-through text-slate-400' : ''}">${escapeHtml(g.title)}</h4>
+                                <p class="text-xs text-slate-300/80 line-clamp-2">${escapeHtml(g.desc || '')}</p>
                             </div>
 
                             <div class="space-y-2 pt-2 border-t border-white/10">
@@ -1609,11 +1714,40 @@
             toast('Meta salva!');
         }
 
+        function openDeleteConfirmModal(title, body, onConfirm) {
+            pendingDeleteAction = onConfirm;
+            document.getElementById('delete-confirm-title').textContent = title;
+            document.getElementById('delete-confirm-body').textContent = body;
+            document.getElementById('delete-confirm-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteConfirmModal() {
+            pendingDeleteAction = null;
+            document.getElementById('delete-confirm-modal').classList.add('hidden');
+        }
+
+        function executePendingDelete() {
+            const fn = pendingDeleteAction;
+            closeDeleteConfirmModal();
+            if (typeof fn === 'function') fn();
+        }
+
         function deleteGoal(id) {
-            state.goals = state.goals.filter(x => x.id !== id);
-            state.missions = state.missions.filter(m => m.goalId !== id);
-            saveState();
-            renderAll();
+            const g = state.goals.find(x => x.id === id);
+            if (!g) return;
+            const linkedCount = state.missions.filter(m => m.goalId === id).length;
+            const extra = linkedCount ? ` Isso também removerá ${linkedCount} missão(ões) vinculada(s).` : '';
+            openDeleteConfirmModal(
+                'Excluir Meta?',
+                `Deseja excluir "${g.title}"?${extra}`,
+                () => {
+                    state.goals = state.goals.filter(x => x.id !== id);
+                    state.missions = state.missions.filter(m => m.goalId !== id);
+                    saveState();
+                    renderAll();
+                    toast('Meta excluída.', 'border-rose-400');
+                }
+            );
         }
 
         function completeGoal(id) {
@@ -1621,11 +1755,11 @@
             if (!g || g.status === 'completed') return;
             const calc = calcDeadlineXP(RANK_XP[g.rank] || 120, g.deadline);
             g.status = 'completed';
-            g.completedAt = new Date().toISOString();
+            g.completedAt = getLocalDateTimeStr();
             if (calc.onTime) state.onTimeCompletions += 1;
             state.xp += calc.xp;
             g.timeline = g.timeline || [];
-            g.timeline.unshift({ date: new Date().toISOString().slice(0, 10), type: 'goal', text: `Meta concluída (${calc.label})` });
+            g.timeline.unshift({ date: getLocalDateStr(), type: 'goal', text: `Meta concluída (${calc.label})` });
             burstFireworks();
             evaluateAchievements();
             saveState();
@@ -1656,8 +1790,8 @@
             document.getElementById('detail-missions').innerHTML = linkedMissions.map(m => `
                 <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
                     <div>
-                        <p class="text-xs font-bold text-white ${m.completed ? 'line-through text-slate-400' : ''}">${m.title}</p>
-                        ${m.evidenceNote ? `<p class="text-[11px] text-slate-400">${m.evidenceNote}</p>` : ''}
+                        <p class="text-xs font-bold text-white ${m.completed ? 'line-through text-slate-400' : ''}">${escapeHtml(m.title)}</p>
+                        ${m.evidenceNote ? `<p class="text-[11px] text-slate-400">${escapeHtml(m.evidenceNote)}</p>` : ''}
                     </div>
                     ${m.completed
                         ? '<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Feita</span>'
@@ -1677,8 +1811,8 @@
             document.getElementById('detail-timeline').innerHTML = events.map(ev => `
                 <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
                     <span class="text-[10px] font-bold accent-text">${ev.date}</span>
-                    <p class="text-sm font-bold text-white">${ev.label}</p>
-                    ${ev.note ? `<p class="text-xs text-slate-400">${ev.note}</p>` : ''}
+                    <p class="text-sm font-bold text-white">${escapeHtml(ev.label)}</p>
+                    ${ev.note ? `<p class="text-xs text-slate-400">${escapeHtml(ev.note)}</p>` : ''}
                     ${ev.photo ? `<img src="${ev.photo}" class="w-28 h-20 object-cover rounded-lg border border-slate-700">` : ''}
                 </div>
             `).join('') || '<p class="text-xs text-slate-400">Nenhum evento registrado ainda. Conclua missões ou vincule entradas do diário a esta meta.</p>';
@@ -1695,7 +1829,7 @@
             const modalSel = document.getElementById('mission-goal-id');
             const prevFilter = filterSel.value || 'all';
             const prevModal = modalSel.value || '';
-            const opts = state.goals.map(g => `<option value="${g.id}">${g.year} • ${g.title}</option>`).join('');
+            const opts = state.goals.map(g => `<option value="${g.id}">${g.year} • ${escapeHtml(g.title)}</option>`).join('');
             filterSel.innerHTML = '<option value="all">Todas as Metas</option>' + opts;
             modalSel.innerHTML = opts || '<option value="">Cadastre uma meta primeiro</option>';
             if ([...filterSel.options].some(o => o.value === prevFilter)) filterSel.value = prevFilter;
@@ -1705,7 +1839,7 @@
         function openMissionModal(id = null, presetGoalId = null) {
             populateMissionGoalSelects();
             draftMissionPhoto = '';
-            document.getElementById('mission-photo-status').textContent = 'Nenhuma foto';
+            updateMissionPhotoUI();
             document.getElementById('mission-modal').classList.remove('hidden');
             if (id) {
                 const m = state.missions.find(x => x.id === id);
@@ -1717,6 +1851,7 @@
                 document.getElementById('mission-deadline').value = m.deadline || '';
                 document.getElementById('mission-evidence-note').value = m.evidenceNote || '';
                 draftMissionPhoto = m.evidencePhoto || '';
+                updateMissionPhotoUI();
             } else {
                 document.getElementById('mission-modal-title').textContent = 'Nova Missão / Etapa';
                 document.getElementById('mission-id').value = '';
@@ -1746,13 +1881,26 @@
             reader.readAsDataURL(file);
         }
 
+        function updateMissionPhotoUI() {
+            const statusEl = document.getElementById('mission-photo-status');
+            const clearBtn = document.getElementById('mission-photo-clear-btn');
+            if (statusEl) statusEl.textContent = draftMissionPhoto ? 'Foto anexada' : 'Nenhuma foto';
+            if (clearBtn) clearBtn.classList.toggle('hidden', !draftMissionPhoto);
+        }
+
+        function clearMissionPhoto() {
+            draftMissionPhoto = '';
+            updateMissionPhotoUI();
+        }
+
         function handleMissionPhoto(e) {
             const file = e.target.files?.[0];
             if (!file) return;
             compressImage(file, dataUrl => {
                 draftMissionPhoto = dataUrl;
-                document.getElementById('mission-photo-status').textContent = 'Foto anexada';
+                updateMissionPhotoUI();
             });
+            e.target.value = '';
         }
 
         function saveMission() {
@@ -1783,7 +1931,7 @@
             if (!m || m.completed) return;
             const calc = calcDeadlineXP(MISSION_XP[m.rank] || 80, m.deadline);
             m.completed = true;
-            m.completedAt = new Date().toISOString();
+            m.completedAt = getLocalDateTimeStr();
             if (calc.onTime) state.onTimeCompletions += 1;
             state.xp += calc.xp;
             const g = state.goals.find(x => x.id === m.goalId);
@@ -1795,9 +1943,18 @@
         }
 
         function deleteMission(id) {
-            state.missions = state.missions.filter(x => x.id !== id);
-            saveState();
-            renderAll();
+            const m = state.missions.find(x => x.id === id);
+            if (!m) return;
+            openDeleteConfirmModal(
+                'Excluir Missão?',
+                `Deseja excluir a missão "${m.title}"?`,
+                () => {
+                    state.missions = state.missions.filter(x => x.id !== id);
+                    saveState();
+                    renderAll();
+                    toast('Missão excluída.', 'border-rose-400');
+                }
+            );
         }
 
         function renderMissions() {
@@ -1809,11 +1966,11 @@
                 return `
                     <article class="glass-panel rounded-2xl p-4 space-y-2.5 border ${m.completed ? 'border-emerald-500/40' : 'border-slate-700/70'}">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded accent-soft accent-text">Meta: ${g ? g.title : 'Avulsa'}</span>
-                            <span class="text-[10px] text-slate-400">${m.deadline || 'Sem prazo'}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded accent-soft accent-text">Meta: ${g ? escapeHtml(g.title) : 'Avulsa'}</span>
+                            <span class="text-[10px] text-slate-400">${escapeHtml(m.deadline || 'Sem prazo')}</span>
                         </div>
-                        <h4 class="font-bold text-white ${m.completed ? 'line-through text-slate-400' : ''}">${m.title}</h4>
-                        ${m.evidenceNote ? `<p class="text-xs text-slate-300 bg-slate-900/80 p-2 rounded-lg"><i class="fa-solid fa-note-sticky mr-1 accent-text"></i>${m.evidenceNote}</p>` : ''}
+                        <h4 class="font-bold text-white ${m.completed ? 'line-through text-slate-400' : ''}">${escapeHtml(m.title)}</h4>
+                        ${m.evidenceNote ? `<p class="text-xs text-slate-300 bg-slate-900/80 p-2 rounded-lg"><i class="fa-solid fa-note-sticky mr-1 accent-text"></i>${escapeHtml(m.evidenceNote)}</p>` : ''}
                         ${m.evidencePhoto ? `<div class="polaroid-card w-28"><img src="${m.evidencePhoto}" class="w-full h-20 object-cover"></div>` : ''}
                         <div class="flex justify-between items-center pt-2 border-t border-slate-800">
                             <div class="flex gap-2">
@@ -1842,7 +1999,7 @@
             draftDiaryPhotos = [];
             const sel = document.getElementById('diary-goal-link');
             sel.innerHTML = '<option value="">Vincular a Meta (marco automático)</option>' +
-                state.goals.map(g => `<option value="${g.id}">${g.year} • ${g.title}</option>`).join('');
+                state.goals.map(g => `<option value="${g.id}">${g.year} • ${escapeHtml(g.title)}</option>`).join('');
             const cSel = document.getElementById('diary-challenge-link');
             if (cSel) {
                 cSel.innerHTML = '<option value="">Concluir Desafio no Hall (opcional)</option>' +
@@ -1863,7 +2020,7 @@
                 draftDiaryPhotos = [...(d.photos || [])];
             } else {
                 document.getElementById('diary-id').value = '';
-                document.getElementById('diary-date-input').value = new Date().toISOString().slice(0, 10);
+                document.getElementById('diary-date-input').value = getLocalDateStr();
                 document.getElementById('diary-title-input').value = '';
                 document.getElementById('diary-tag-name').value = '';
                 document.getElementById('diary-content-input').value = '';
@@ -1899,7 +2056,7 @@
             const id = document.getElementById('diary-id').value;
             const challengeId = document.getElementById('diary-challenge-link')?.value || '';
             const payload = {
-                date: document.getElementById('diary-date-input').value || new Date().toISOString().slice(0, 10),
+                date: document.getElementById('diary-date-input').value || getLocalDateStr(),
                 theme: document.getElementById('diary-theme-select').value,
                 goalId: document.getElementById('diary-goal-link').value,
                 challengeId,
@@ -1943,23 +2100,37 @@
             renderAll();
         }
 
+        function selectDiaryTagFilter(idx) {
+            diaryTagFilter = idx < 0 ? 'all' : (currentDiaryTags[idx] || 'all');
+            renderDiary();
+        }
+
         function clearDiaryDateFilter() { document.getElementById('diaro-date-filter').value = ''; renderDiary(); }
 
         function deleteDiaryEntry(id) {
-            state.diary = state.diary.filter(x => x.id !== id);
-            saveState();
-            renderAll();
+            const d = state.diary.find(x => x.id === id);
+            if (!d) return;
+            openDeleteConfirmModal(
+                'Excluir Página do Diário?',
+                `Deseja excluir "${d.title}" (${d.date})?`,
+                () => {
+                    state.diary = state.diary.filter(x => x.id !== id);
+                    saveState();
+                    renderAll();
+                    toast('Entrada excluída do Diário.', 'border-rose-400');
+                }
+            );
         }
 
         function renderDiary() {
-            const today = new Date().toISOString().slice(0, 10);
+            const today = getLocalDateStr();
             document.getElementById('diaro-total-count').textContent = state.diary.length;
             document.getElementById('diaro-today-count').textContent = state.diary.filter(d => d.date === today).length;
 
-            const tags = [...new Set(state.diary.map(d => d.tag).filter(Boolean))];
+            currentDiaryTags = [...new Set(state.diary.map(d => d.tag).filter(Boolean))];
             document.getElementById('diaro-tag-filters').innerHTML =
-                `<button onclick="diaryTagFilter='all';renderDiary()" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${diaryTagFilter === 'all' ? 'accent-bg text-slate-950' : 'bg-slate-900 text-slate-400'}">Todas</button>` +
-                tags.map(t => `<button onclick="diaryTagFilter='${t}';renderDiary()" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${diaryTagFilter === t ? 'accent-bg text-slate-950' : 'bg-slate-900 border border-slate-700 text-white'}">${t}</button>`).join('');
+                `<button onclick="selectDiaryTagFilter(-1)" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${diaryTagFilter === 'all' ? 'accent-bg text-slate-950' : 'bg-slate-900 text-slate-400'}">Todas</button>` +
+                currentDiaryTags.map((t, idx) => `<button onclick="selectDiaryTagFilter(${idx})" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${diaryTagFilter === t ? 'accent-bg text-slate-950' : 'bg-slate-900 border border-slate-700 text-white'}">${escapeHtml(t)}</button>`).join('');
 
             const q = (document.getElementById('diaro-search').value || '').toLowerCase().trim();
             const dateFilter = document.getElementById('diaro-date-filter').value;
@@ -1976,14 +2147,14 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs opacity-80">
                             <span class="font-bold"><i class="fa-regular fa-calendar mr-1"></i>${d.date}</span>
                             <div class="flex items-center gap-1.5">
-                                ${d.tag ? `<span class="px-2 py-0.5 rounded-full text-white text-[10px] font-bold" style="background:${d.tagColor || '#10b981'}">${d.tag}</span>` : ''}
+                                ${d.tag ? `<span class="px-2 py-0.5 rounded-full text-white text-[10px] font-bold" style="background:${escapeHtml(d.tagColor || '#10b981')}">${escapeHtml(d.tag)}</span>` : ''}
                                 <button onclick="openDiaryModal('${d.id}')" class="px-2 py-0.5 rounded bg-black/15 hover:bg-black/25 text-[10px] font-bold"><i class="fa-solid fa-pen"></i></button>
                                 <button onclick="deleteDiaryEntry('${d.id}')" class="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-500 text-[10px] font-bold"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </div>
-                        <h4 class="font-bold text-base">${d.title}</h4>
-                        ${g ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-black/15"><i class="fa-solid fa-link mr-1"></i>Meta: ${g.title}</span>` : ''}
-                        <p class="text-sm whitespace-pre-wrap">${d.content || ''}</p>
+                        <h4 class="font-bold text-base">${escapeHtml(d.title)}</h4>
+                        ${g ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-black/15"><i class="fa-solid fa-link mr-1"></i>Meta: ${escapeHtml(g.title)}</span>` : ''}
+                        <p class="text-sm whitespace-pre-wrap">${escapeHtml(d.content || '')}</p>
                         ${d.photos && d.photos.length ? `<div class="flex flex-wrap gap-2 pt-1">${d.photos.map(src => `<div class="polaroid-card w-24"><img src="${src}" class="w-full h-20 object-cover"></div>`).join('')}</div>` : ''}
                     </article>
                 `;
@@ -2007,6 +2178,14 @@
             renderAchievements();
         }
 
+        function openChallengeInDiary(challengeId) {
+            const ch = SIXTY_CHALLENGES.find(c => c.id === challengeId);
+            openDiaryModal();
+            const sel = document.getElementById('diary-challenge-link');
+            if (sel) sel.value = challengeId;
+            if (ch) document.getElementById('diary-title-input').value = `Desafio: ${ch.title}`;
+        }
+
         function renderMonthlyChallenges() {
             const nowMonth = new Date().getMonth(); // 0..11
             const startIdx = nowMonth * 5;
@@ -2028,7 +2207,7 @@
                             <h5 class="font-bold text-sm text-white">${c.title}</h5>
                             <p class="text-[11px] text-slate-400">${c.desc}</p>
                         </div>
-                        <button onclick="openDiaryModal(); document.getElementById('diary-challenge-link').value='${c.id}'; document.getElementById('diary-title-input').value='Desafio: ${c.title}';" class="mt-2 w-full py-1.5 rounded-lg text-[10px] font-bold ${done ? 'bg-emerald-500/20 text-emerald-300' : 'accent-bg text-slate-950'}">
+                        <button onclick="openChallengeInDiary('${c.id}')" class="mt-2 w-full py-1.5 rounded-lg text-[10px] font-bold ${done ? 'bg-emerald-500/20 text-emerald-300' : 'accent-bg text-slate-950'}">
                             ${done ? 'Concluído no Hall' : 'Registrar no Diário'}
                         </button>
                     </div>
@@ -2120,8 +2299,8 @@
                         <span class="block text-[10px] uppercase text-slate-400">${ev.type}</span>
                     </div>
                     <div class="flex-1">
-                        <h4 class="font-bold text-white">${ev.title}</h4>
-                        ${ev.desc ? `<p class="text-xs text-slate-400 mt-0.5">${ev.desc}</p>` : ''}
+                        <h4 class="font-bold text-white">${escapeHtml(ev.title)}</h4>
+                        ${ev.desc ? `<p class="text-xs text-slate-400 mt-0.5">${escapeHtml(ev.desc)}</p>` : ''}
                     </div>
                     ${ev.photo ? `<img src="${ev.photo}" class="w-24 h-16 object-cover rounded-lg border border-slate-700">` : ''}
                 </div>
@@ -2158,7 +2337,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `hero-goals-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `hero-goals-backup-${getLocalDateStr()}.json`;
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -2199,6 +2378,7 @@
                 localStorage.removeItem(STORAGE_KEY);
                 localStorage.removeItem('HERO_GOALS_MULTIANO_V2');
             } catch (_) {}
+            idbClearState();
             state = defaultState();
             onlyFavorites = false;
             achFilter = 'all';
@@ -2301,9 +2481,16 @@
             });
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
             initUI();
             updatePWAInstallUI();
+            const idbData = await idbGetState();
+            if (idbData && (!state._updatedAt || (idbData._updatedAt || 0) >= (state._updatedAt || 0))) {
+                state = { ...defaultState(), ...idbData };
+                initUI();
+            } else if (state.goals.length || state.missions.length || state.diary.length) {
+                idbSetState(state).catch(() => {});
+            }
         });
     </script>
 </body>

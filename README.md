@@ -1,28 +1,18 @@
-# HERO GOALS — PWA (GitHub Pages)
+# HERO GOALS — PWA v2 (GitHub Pages)
 
-Pacote pronto para publicação no **GitHub Pages** e instalação como aplicativo no celular (**Android** e **iPhone**).
+Pacote atualizado (**v2**) pronto para subir na raiz do seu repositório no GitHub Pages (`HeroGoals`).
 
-## Arquivos do Pacote
+## Melhorias incluídas na v2
 
-- `index.html` — Aplicativo principal (revisado para PWA + safe-area iOS + botão de instalação).
-- `manifest.json` — Manifesto Web App (`display: standalone`, `start_url: ./`, ícones `any` e `maskable`).
-- `sw.js` — Service Worker com cache offline (`Network-First` para HTML e `Stale-While-Revalidate` para assets/CDNs).
-- `icon-192.png`, `icon-512.png`, `icon-512-maskable.png`, `apple-touch-icon.png` — Ícones oficiais do app.
-- `.nojekyll` — Garante que o GitHub Pages sirva todos os arquivos diretamente.
+- **IndexedDB + LocalStorage:** fotos do Diário e Missões salvas com alta capacidade no IndexedDB (sem risco de perda silenciosa ao passar de 5 MB), com alerta de cota caso o dispositivo fique sem espaço.
+- **Fuso horário local (Brasília):** substituídos todos os usos de `toISOString()` (UTC) por data local — fim do bug de atraso/XP negativa após as 21h.
+- **Confirmação ao excluir:** modal próprio de confirmação antes de apagar Metas, Missões ou páginas do Diário.
+- **Sanitização HTML e etiquetas seguras:** escape de texto do usuário em todo o app e filtro de etiquetas imune a aspas/caracteres especiais.
+- **Edição de foto em Missões:** exibe status real da foto anexada e permite removê-la.
+- **Service Worker `v2`:** limpa automaticamente o cache da v1 ao publicar no GitHub Pages.
 
-## Como publicar no GitHub Pages
+## Como atualizar no GitHub
 
-1. Crie um repositório no GitHub (ex.: `hero-goals`).
-2. Envie todos os arquivos da raiz deste pacote (`index.html`, `manifest.json`, `sw.js`, `.nojekyll`, `README.md` e os 4 arquivos `.png`) para a branch `main`.
-3. Acesse **Settings → Pages** no repositório.
-4. Em **Build and deployment**, selecione **Deploy from a branch**, escolha `main` e `/ (root)`, e clique em **Save**.
-5. Aguarde ~1 minuto e abra a URL gerada (ex.: `https://<seu-usuario>.github.io/hero-goals/`).
-
-## Como instalar no celular
-
-- **Android (Chrome):** abra o link no Chrome e toque em **Instalar App Agora** (dentro do botão de Configurações ⚙️) ou no menu `⋮` → **Instalar aplicativo**.
-- **iPhone (Safari):** abra o link no Safari, toque em **Compartilhar** (`↑`) → **Adicionar à Tela de Início** → **Adicionar**.
-
-## Seus dados (44 Metas 2027)
-
-- Em **Configurações (⚙️)** você pode importar seu arquivo JSON (`Backup Metas 2027`) ou clicar em **Carregar Pack Base (44 Metas 2027)**.
+1. Extraia o ZIP e substitua os arquivos na raiz da branch `main` do repositório `HeroGoals` (especialmente `index.html` e `sw.js`).
+2. Aguarde ~1 minuto o deploy na aba **Actions**.
+3. Feche e abra o app no celular — seus dados já salvos são preservados automaticamente e migrados para o IndexedDB.

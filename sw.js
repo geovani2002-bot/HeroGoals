@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hero-goals-pwa-v1';
+const CACHE_NAME = 'hero-goals-pwa-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -32,12 +32,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  if (!request.url.startsWith('http://') && !request.url.startsWith('https://')) return;
 
   const isNavigation =
     request.mode === 'navigate' ||
     (request.headers.get('accept') || '').includes('text/html');
 
-  // Network-first para HTML: garante atualizações imediatas do GitHub Pages com fallback offline
   if (isNavigation) {
     event.respondWith(
       fetch(request)
@@ -53,7 +53,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate para ícones, manifest, fontes e CDNs
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
