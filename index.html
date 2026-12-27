@@ -12,10 +12,13 @@
     <link rel="manifest" href="./manifest.json">
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-    <title>HERO GOALS 2027 — Painel Tático de Metas</title>
+    <title>HERO GOALS — Planejador Tático & Diário Multiano</title>
 
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 
     <script>
@@ -23,315 +26,2192 @@
             darkMode: 'class',
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Rajdhani', 'sans-serif'] },
-                    colors: {
-                        hero: {
-                            navy: '#002d62', dark: '#0b1120', slate: '#0f172a', card: '#1e293b',
-                            orange: '#f97316', emerald: '#10b981', gold: '#f59e0b', purple: '#8b5cf6'
-                        }
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Rajdhani', 'sans-serif'],
                     }
                 }
             }
-        }
+        };
     </script>
 
     <style>
-        body {
-            background-color: #0b1120; color: #f8fafc;
-            background-image:
-                radial-gradient(circle at 15% 10%, rgba(0, 45, 98, 0.45) 0%, transparent 45%),
-                radial-gradient(circle at 85% 90%, rgba(249, 115, 22, 0.12) 0%, transparent 40%);
-            min-height: 100vh; -webkit-tap-highlight-color: transparent;
+        /* Variáveis dinâmicas de tema (Laranja, Azul, Verde, Rosa Neon) */
+        :root,
+        [data-accent="orange"] {
+            --accent: #f97316;
+            --accent-soft: rgba(249, 115, 22, 0.16);
+            --accent-glow: rgba(249, 115, 22, 0.35);
+            --accent-text: #fb923c;
+            --bg-orb-1: rgba(0, 45, 98, 0.45);
+            --bg-orb-2: rgba(249, 115, 22, 0.14);
         }
-        .glass-panel { background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.14); }
-        #fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+        [data-accent="blue"] {
+            --accent: #3b82f6;
+            --accent-soft: rgba(59, 130, 246, 0.18);
+            --accent-glow: rgba(59, 130, 246, 0.42);
+            --accent-text: #60a5fa;
+            --bg-orb-1: rgba(0, 45, 98, 0.65);
+            --bg-orb-2: rgba(59, 130, 246, 0.18);
+        }
+        [data-accent="green"] {
+            --accent: #10b981;
+            --accent-soft: rgba(16, 185, 129, 0.18);
+            --accent-glow: rgba(16, 185, 129, 0.42);
+            --accent-text: #34d399;
+            --bg-orb-1: rgba(6, 78, 59, 0.55);
+            --bg-orb-2: rgba(16, 185, 129, 0.18);
+        }
+        [data-accent="neon-pink"] {
+            --accent: #ff2a85;
+            --accent-soft: rgba(255, 42, 133, 0.2);
+            --accent-glow: rgba(255, 42, 133, 0.62);
+            --accent-text: #ff69ad;
+            --bg-orb-1: rgba(131, 24, 67, 0.45);
+            --bg-orb-2: rgba(255, 42, 133, 0.22);
+        }
+
+        body {
+            background-color: #0b1120;
+            color: #f8fafc;
+            background-image:
+                radial-gradient(circle at 12% 8%, var(--bg-orb-1) 0%, transparent 48%),
+                radial-gradient(circle at 88% 92%, var(--bg-orb-2) 0%, transparent 44%);
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .accent-text { color: var(--accent-text); }
+        .accent-bg { background-color: var(--accent); }
+        .accent-soft { background-color: var(--accent-soft); }
+        .accent-border { border-color: var(--accent); }
+        .accent-glow { box-shadow: 0 0 22px var(--accent-glow); }
+
+        [data-accent="neon-pink"] .neon-badge {
+            box-shadow: 0 0 12px rgba(255, 42, 133, 0.65), inset 0 0 6px rgba(255, 255, 255, 0.2);
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.86);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up { animation: slideUp 0.25s ease-out forwards; }
+
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
         .pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
-        .theme-pautado { background-color: #fdfbf7; background-image: linear-gradient(90deg, transparent 36px, rgba(220, 38, 38, 0.35) 36px, rgba(220, 38, 38, 0.35) 38px, transparent 38px), repeating-linear-gradient(transparent, transparent 27px, rgba(59, 130, 246, 0.28) 27px, rgba(59, 130, 246, 0.28) 28px); color: #1e293b; border: 1px solid #e2e8f0; line-height: 28px; }
-        .theme-pergaminho { background-color: #f4ebd0; background-image: radial-gradient(circle at 20% 20%, rgba(180, 140, 80, 0.16) 0%, transparent 60%); color: #3e2723; border: 2px double #8d6e63; font-family: Georgia, serif; }
-        .theme-pontilhado { background-color: #f8fafc; background-image: radial-gradient(rgba(100, 116, 139, 0.38) 1.2px, transparent 1.2px); background-size: 18px 18px; color: #0f172a; border: 1px solid #cbd5e1; }
-        .theme-tactical { background-color: #0f172a; background-image: linear-gradient(rgba(249, 115, 22, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(249, 115, 22, 0.05) 1px, transparent 1px); background-size: 20px 20px; color: #f1f5f9; border: 1px solid rgba(249, 115, 22, 0.55); font-family: ui-monospace, monospace; }
-        .theme-quadriculado { background-color: #f0f5fa; background-image: linear-gradient(rgba(59, 130, 246, 0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.16) 1px, transparent 1px); background-size: 20px 20px; color: #1e3a5f; border: 1px solid #bfdbfe; }
-        .polaroid-card { background: #ffffff; padding: 6px 6px 16px 6px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28); border-radius: 4px; }
+
+        /* 5 Temas de Página do Diário */
+        .theme-pautado {
+            background-color: #fdfbf7;
+            background-image:
+                linear-gradient(90deg, transparent 36px, rgba(220, 38, 38, 0.35) 36px, rgba(220, 38, 38, 0.35) 38px, transparent 38px),
+                repeating-linear-gradient(transparent, transparent 27px, rgba(59, 130, 246, 0.28) 27px, rgba(59, 130, 246, 0.28) 28px);
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+            line-height: 28px;
+        }
+        .theme-pergaminho {
+            background-color: #f4ebd0;
+            background-image: radial-gradient(circle at 20% 20%, rgba(180, 140, 80, 0.18) 0%, transparent 60%);
+            color: #3e2723;
+            border: 2px double #8d6e63;
+            font-family: Georgia, serif;
+        }
+        .theme-pontilhado {
+            background-color: #f8fafc;
+            background-image: radial-gradient(rgba(100, 116, 139, 0.42) 1.2px, transparent 1.2px);
+            background-size: 18px 18px;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+        }
+        .theme-tactical {
+            background-color: #0f172a;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #f1f5f9;
+            border: 1px solid var(--accent);
+            font-family: ui-monospace, monospace;
+        }
+        .theme-quadriculado {
+            background-color: #f0f5fa;
+            background-image:
+                linear-gradient(rgba(59, 130, 246, 0.17) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.17) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #1e3a5f;
+            border: 1px solid #bfdbfe;
+        }
+
+        .polaroid-card {
+            background: #ffffff;
+            padding: 5px 5px 14px 5px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        /* Efeitos 3D & Níveis Ouro / Prata / Bronze nos cards de metas */
+        .goal-3d-wrap {
+            perspective: 1000px;
+        }
+        .goal-card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.22s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .goal-card-3d::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 20%), rgba(255, 255, 255, 0.14), transparent 55%);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+        .goal-card-3d:hover::after {
+            opacity: 1;
+        }
+        .tier-gold {
+            border-color: rgba(250, 204, 21, 0.72) !important;
+            box-shadow: 0 10px 28px rgba(234, 179, 8, 0.18), inset 0 1px 0 rgba(254, 240, 138, 0.35);
+            background: linear-gradient(155deg, rgba(120, 53, 15, 0.26) 0%, rgba(15, 23, 42, 0.92) 55%);
+        }
+        .tier-silver {
+            border-color: rgba(203, 213, 225, 0.65) !important;
+            box-shadow: 0 10px 26px rgba(148, 163, 184, 0.15), inset 0 1px 0 rgba(241, 245, 249, 0.28);
+            background: linear-gradient(155deg, rgba(51, 65, 85, 0.35) 0%, rgba(15, 23, 42, 0.92) 55%);
+        }
+        .tier-bronze {
+            border-color: rgba(217, 119, 6, 0.58) !important;
+            box-shadow: 0 10px 24px rgba(180, 83, 9, 0.14), inset 0 1px 0 rgba(253, 186, 116, 0.22);
+            background: linear-gradient(155deg, rgba(69, 26, 3, 0.26) 0%, rgba(15, 23, 42, 0.92) 55%);
+        }
+
+        /* Notificação lateral estilosa de prêmio / conquista */
+        @keyframes prizeShimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .prize-toast {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.97), rgba(30, 41, 59, 0.96));
+            border: 1px solid rgba(250, 204, 21, 0.7);
+            box-shadow: 0 0 28px rgba(250, 204, 21, 0.26), 0 0 18px var(--accent-glow);
+            background-size: 200% 200%;
+            animation: slideUp 0.25s ease-out forwards, prizeShimmer 3.2s ease infinite;
+        }
+
+        /* Estilo Diaro-inspired sidebar */
+        .diaro-sidebar {
+            background: linear-gradient(180deg, rgba(2, 132, 199, 0.16) 0%, rgba(15, 23, 42, 0.94) 36%);
+        }
     </style>
 </head>
-<body class="pb-24 md:pb-12">
+<body class="pb-24 md:pb-10">
     <canvas id="fx-canvas"></canvas>
-    <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto z-50 flex flex-col gap-2 pointer-events-none max-w-sm ml-auto"></div>
+    <div id="toast-container" class="fixed top-20 right-4 left-4 md:left-auto z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm ml-auto"></div>
 
+    <!-- CABEÇALHO -->
     <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Marca -->
             <div class="flex items-center gap-3">
-                <img src="./icon-192.png" alt="Hero Goals" class="w-10 h-10 rounded-xl border border-hero-orange/60 object-cover">
+                <div class="w-10 h-10 rounded-xl accent-soft border accent-border flex items-center justify-center neon-badge">
+                    <i class="fa-solid fa-shield-halved accent-text text-lg"></i>
+                </div>
                 <div>
-                    <h1 class="font-display font-bold text-xl tracking-wider text-white leading-none">HERO GOALS <span class="text-hero-orange">2027</span></h1>
-                    <p class="text-[11px] text-slate-400 uppercase tracking-widest">Sistema Tático de Evolução</p>
+                    <h1 class="font-display font-bold text-xl tracking-wider text-white leading-none">
+                        HERO <span class="accent-text">GOALS</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest">Planejador & Diário Multiano</p>
                 </div>
             </div>
-            <nav class="hidden md:flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-                <button onclick="switchTab('missions')" data-tab="missions" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-crosshairs"></i> Missões</button>
-                <button onclick="switchTab('focus')" data-tab="focus" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-fire"></i> Foco</button>
-                <button onclick="switchTab('diary')" data-tab="diary" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-book-journal-whills"></i> Diário</button>
-                <button onclick="switchTab('shop')" data-tab="shop" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-store"></i> Loja</button>
-                <button onclick="switchTab('badges')" data-tab="badges" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-medal"></i> Insígnias</button>
+
+            <!-- Navegação Desktop (5 abas: sem Loja e sem Foco) -->
+            <nav class="hidden lg:flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+                <button onclick="switchTab('goals')" data-tab="goals" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+                    <i class="fa-solid fa-bullseye"></i> Metas
+                </button>
+                <button onclick="switchTab('missions')" data-tab="missions" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+                    <i class="fa-solid fa-list-check"></i> Missões
+                </button>
+                <button onclick="switchTab('diary')" data-tab="diary" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+                    <i class="fa-solid fa-book-journal-whills"></i> Diário
+                </button>
+                <button onclick="switchTab('achievements')" data-tab="achievements" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+                    <i class="fa-solid fa-trophy"></i> Conquistas
+                </button>
+                <button onclick="switchTab('timeline')" data-tab="timeline" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+                    <i class="fa-solid fa-timeline"></i> Linha do Tempo
+                </button>
             </nav>
+
+            <!-- Barra única do topo: Diário -> Contador até fim do ciclo -> Sininho -> Seletor de Ano -> Configurações -->
             <div class="flex items-center gap-2">
-                <button onclick="openMissionModal()" class="bg-hero-orange hover:bg-orange-500 text-white font-semibold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nova Meta</span></button>
-                <button id="sound-toggle-btn" onclick="toggleSound()" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-hero-emerald"><i class="fa-solid fa-volume-high"></i></button>
-                <button onclick="openSettingsModal()" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-300"><i class="fa-solid fa-gear"></i></button>
+                <button onclick="openDiaryModal()" title="Nova Entrada no Diário" class="h-9 px-3 rounded-xl accent-soft border accent-border accent-text hover:opacity-90 text-xs font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-feather-pointed"></i>
+                    <span class="hidden sm:inline">Diário</span>
+                </button>
+
+                <div id="days-left-badge" title="Contagem de dias até o fim do ciclo anual (31/12)" class="h-9 px-3 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs font-bold text-slate-200 flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-regular fa-hourglass-half accent-text"></i>
+                    <span id="days-left-text">--d</span>
+                </div>
+
+                <div class="relative">
+                    <button id="notif-bell-btn" onclick="toggleNotifPanel()" title="Notificações e Retrospectivas" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center justify-center relative transition">
+                        <i class="fa-solid fa-bell"></i>
+                        <span id="notif-dot" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+                    </button>
+                    <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 glass-panel rounded-2xl p-3 border border-slate-700 shadow-2xl z-50 space-y-2">
+                        <div class="flex items-center justify-between px-1">
+                            <span class="text-xs font-bold text-white uppercase tracking-wider">Notificações</span>
+                            <button onclick="clearNotifications()" class="text-[10px] text-slate-400 hover:text-white">Limpar</button>
+                        </div>
+                        <div id="notif-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+                    </div>
+                </div>
+
+                <select id="global-year-select" onchange="changeYear(this.value)" class="h-9 bg-slate-900 border border-slate-700 rounded-xl px-3 text-xs font-bold text-white focus:outline-none">
+                </select>
+
+                <button onclick="openSettingsModal()" title="Temas, Anos & Backup" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
             </div>
         </div>
     </header>
 
+    <!-- CONTEÚDO PRINCIPAL -->
     <main class="max-w-7xl mx-auto px-4 pt-5 space-y-5">
+        <!-- DASHBOARD DO HERÓI -->
         <section class="glass-panel rounded-2xl p-4 md:p-5 border border-slate-700/60 shadow-2xl">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-                <div class="lg:col-span-5 flex items-center gap-4">
+                <div class="lg:col-span-6 flex items-center gap-4">
                     <div class="relative shrink-0">
-                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-hero-navy to-slate-900 border-2 border-hero-gold flex items-center justify-center"><i class="fa-solid fa-user-astronaut text-3xl text-hero-gold"></i></div>
-                        <span id="hero-level-badge" class="absolute -bottom-2 -right-2 bg-hero-orange text-white font-display font-bold text-xs px-2 py-0.5 rounded-lg border-2 border-slate-900">NV 1</span>
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 border-2 accent-border flex items-center justify-center accent-glow">
+                            <i class="fa-solid fa-user-astronaut text-3xl accent-text"></i>
+                        </div>
+                        <span id="hero-level-badge" class="absolute -bottom-2 -right-2 accent-bg text-slate-950 font-display font-bold text-xs px-2 py-0.5 rounded-lg border-2 border-slate-900">
+                            NV 1
+                        </span>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2">
-                            <h2 id="hero-name-display" class="font-display font-bold text-2xl text-white truncate">Herói 2027</h2>
-                            <button onclick="editHeroName()" class="text-slate-400 hover:text-hero-orange p-1"><i class="fa-solid fa-pen-to-square text-sm"></i></button>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="hero-name" class="font-display font-bold text-2xl md:text-3xl text-white truncate">Herói</h2>
+                            <button onclick="editHeroName()" title="Editar nome" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-pen"></i></button>
+                            <span id="hero-class-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full accent-soft accent-text border accent-border">Recruta</span>
                         </div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-hero-emerald mb-2">Classe: Recruta de 2027</p>
-                        <div class="flex justify-between text-[11px] text-slate-300 mb-1"><span>XP de Evolução</span><span id="hero-xp-text">0 / 500 XP</span></div>
-                        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80"><div id="hero-xp-bar" class="h-full bg-gradient-to-r from-hero-orange to-amber-400 transition-all duration-500" style="width:0%"></div></div>
+                        <div class="flex items-center justify-between text-xs text-slate-300 mt-1.5">
+                            <span>XP Total: <strong id="hero-total-xp" class="accent-text">0</strong></span>
+                            <span id="hero-xp-level-text" class="text-[11px] text-slate-400">0 / 500 XP p/ próximo nível</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mt-1.5 border border-slate-800">
+                            <div id="hero-xp-bar" class="h-full accent-bg transition-all duration-500" style="width:0%"></div>
+                        </div>
                     </div>
                 </div>
-                <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div class="bg-slate-900/80 rounded-xl p-3 border border-amber-500/20"><span class="text-[11px] text-slate-400"><i class="fa-solid fa-coins text-hero-gold"></i> Ouro</span><p id="hero-gold" class="font-display font-bold text-2xl text-hero-gold mt-1">0</p></div>
-                    <div class="bg-slate-900/80 rounded-xl p-3 border border-orange-500/20"><span class="text-[11px] text-slate-400"><i class="fa-solid fa-fire text-hero-orange"></i> Streak</span><p id="hero-streak" class="font-display font-bold text-2xl text-hero-orange mt-1">1 dia</p></div>
-                    <div class="bg-slate-900/80 rounded-xl p-3 border border-emerald-500/20"><span class="text-[11px] text-slate-400"><i class="fa-solid fa-circle-check text-hero-emerald"></i> Concluídas</span><p id="hero-completed-count" class="font-display font-bold text-2xl text-hero-emerald mt-1">0/0</p></div>
-                    <div class="bg-slate-900/80 rounded-xl p-3 border border-blue-500/20"><span class="text-[11px] text-slate-400"><i class="fa-solid fa-chart-line text-blue-400"></i> Progresso</span><p id="hero-overall-pct" class="font-display font-bold text-2xl text-blue-400 mt-1">0%</p></div>
+
+                <div class="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+                        <span class="text-[10px] uppercase text-slate-400">Metas (<span id="stat-year">2027</span>)</span>
+                        <p id="stat-goals" class="font-display font-bold text-xl text-white mt-0.5">0/0</p>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+                        <span class="text-[10px] uppercase text-slate-400">Missões</span>
+                        <p id="stat-missions" class="font-display font-bold text-xl accent-text mt-0.5">0</p>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+                        <span class="text-[10px] uppercase text-slate-400">Diário</span>
+                        <p id="stat-diary" class="font-display font-bold text-xl text-sky-400 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+                        <span class="text-[10px] uppercase text-slate-400">Conquistas</span>
+                        <p id="stat-achievements" class="font-display font-bold text-xl text-amber-400 mt-0.5">0/30</p>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section id="tab-missions" class="space-y-4">
-            <div class="glass-panel rounded-2xl p-4 flex flex-col md:flex-row gap-3">
-                <input id="search-input" type="text" placeholder="Buscar missão..." oninput="renderMissions()" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
-                <select id="pillar-filter" onchange="renderMissions()" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200">
-                    <option value="all">Todos os pilares</option>
+        <!-- ABA 1: METAS (PADRÃO) -->
+        <section id="tab-goals" class="space-y-4">
+            <div class="glass-panel rounded-2xl p-4 space-y-3">
+                <div class="flex flex-col md:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input id="goal-search" type="text" placeholder="Buscar meta por título ou critério..." oninput="renderGoals()" class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none">
+                    </div>
+                    <button onclick="openGoalModal()" class="accent-bg hover:opacity-90 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-sm flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-plus"></i> Nova Meta
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Seletor Favoritas (Foco) vs Todas -->
+                    <button id="goal-fav-toggle" onclick="toggleFavFilter()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-amber-500/40 bg-slate-900 text-amber-300 flex items-center gap-1.5 transition">
+                        <i class="fa-regular fa-star"></i> Ver: Todas as Metas
+                    </button>
+
+                    <select id="goal-pillar-filter" onchange="renderGoals()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200">
+                        <option value="all">Pilar: Todos</option>
+                        <option value="personal">Crescimento Pessoal</option>
+                        <option value="spiritual">Ego Espiritual</option>
+                        <option value="professional">Crescimento Profissional</option>
+                    </select>
+
+                    <select id="goal-status-filter" onchange="renderGoals()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200">
+                        <option value="all">Status: Todos</option>
+                        <option value="pending">Pendentes</option>
+                        <option value="in_progress">Em Andamento</option>
+                        <option value="completed">Concluídas</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="goals-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ABA 2: MISSÕES (PASSOS COM EVIDÊNCIA PARA CONQUISTAR METAS) -->
+        <section id="tab-missions" class="hidden space-y-4">
+            <div class="glass-panel rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-display font-bold text-2xl text-white">Missões & Etapas de Execução</h3>
+                    <p class="text-xs text-slate-400">Cadastre os passos necessários para uma meta (ex.: capítulos de um livro) e conclua com foto ou nota de evidência.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <select id="mission-goal-filter" onchange="renderMissions()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200">
+                        <option value="all">Todas as Metas</option>
+                    </select>
+                    <button onclick="openMissionModal()" class="accent-bg text-slate-950 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Nova Missão
+                    </button>
+                </div>
+            </div>
+
+            <div id="missions-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ABA 3: DIÁRIO (INSPIRADO NO DIARO — SPLIT LAYOUT) -->
+        <section id="tab-diary" class="hidden space-y-4">
+            <div class="glass-panel rounded-2xl overflow-hidden border border-slate-700/70 grid grid-cols-1 lg:grid-cols-12 min-h-[600px]">
+                <!-- Sidebar Estilo Diaro -->
+                <aside class="lg:col-span-4 diaro-sidebar border-b lg:border-b-0 lg:border-r border-slate-800 p-4 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-full bg-sky-600/30 border border-sky-400/60 flex items-center justify-center text-sky-300 font-bold">
+                                <i class="fa-solid fa-book-open"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-white">Diário Tático</p>
+                                <p class="text-[11px] text-sky-300">Vincular a Meta = Marco Concluído</p>
+                            </div>
+                        </div>
+                        <button onclick="openDiaryModal()" class="accent-bg text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1">
+                            <i class="fa-solid fa-plus"></i> Novo
+                        </button>
+                    </div>
+
+                    <!-- Contadores Total / Hoje -->
+                    <div class="grid grid-cols-2 gap-2 text-center">
+                        <div class="bg-sky-950/60 border border-sky-500/30 rounded-xl p-2">
+                            <span class="text-[10px] uppercase text-sky-300">Total</span>
+                            <p id="diaro-total-count" class="font-display font-bold text-xl text-white">0</p>
+                        </div>
+                        <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-2">
+                            <span class="text-[10px] uppercase text-slate-400">Hoje</span>
+                            <p id="diaro-today-count" class="font-display font-bold text-xl accent-text">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Busca -->
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input id="diaro-search" type="text" placeholder="Buscar entradas..." oninput="renderDiary()" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white">
+                    </div>
+
+                    <!-- Filtro por Data -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[11px] font-bold uppercase text-slate-400">Filtrar por Data</label>
+                            <button onclick="clearDiaryDateFilter()" class="text-[10px] accent-text hover:underline">Limpar</button>
+                        </div>
+                        <input id="diaro-date-filter" type="date" onchange="renderDiary()" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+
+                    <!-- Filtro por Etiquetas -->
+                    <div class="space-y-1.5">
+                        <label class="text-[11px] font-bold uppercase text-slate-400 block">Etiquetas</label>
+                        <div id="diaro-tag-filters" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </aside>
+
+                <!-- Lista de Entradas do Diário -->
+                <div class="lg:col-span-8 p-4 space-y-4 overflow-y-auto max-h-[760px]">
+                    <div id="diaro-entries-list" class="space-y-4"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 4: CONQUISTAS (SEPARADA EM HALL DOS EMBLEMAS E HALL DOS DESAFIOS) -->
+        <section id="tab-achievements" class="hidden space-y-4">
+            <div class="glass-panel rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-display font-bold text-2xl text-white">Central de Conquistas</h3>
+                    <p class="text-xs text-slate-400">Alterne entre o <strong>Hall dos Emblemas</strong> (30 conquistas do app) e o <strong>Hall dos Desafios</strong> (60 desafios anuais).</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="hall-tab-emblems" onclick="switchAchievementsHall('emblems')" class="px-4 py-2 rounded-xl text-xs font-bold accent-bg text-slate-950 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-trophy"></i> Hall dos Emblemas
+                    </button>
+                    <button id="hall-tab-challenges" onclick="switchAchievementsHall('challenges')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-medal"></i> Hall dos Desafios
+                    </button>
+                </div>
+            </div>
+
+            <!-- SEÇÃO 1: HALL DOS EMBLEMAS (CONQUISTAS) -->
+            <div id="section-hall-emblems" class="space-y-4">
+                <div class="glass-panel rounded-2xl p-4 border border-amber-500/30 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                                <i class="fa-solid fa-award text-amber-400"></i> Emblemas Desbloqueados
+                            </h4>
+                            <p class="text-xs text-slate-400">Cada conquista concluída libera seu emblema oficial aqui no hall.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="ach-filter-all" onclick="setAchFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold accent-bg text-slate-950">Todas (30)</button>
+                            <button id="ach-filter-unlocked" onclick="setAchFilter('unlocked')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700">Desbloqueadas</button>
+                        </div>
+                    </div>
+                    <div id="emblems-showcase" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div id="achievements-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- SEÇÃO 2: HALL DOS DESAFIOS (60 DESAFIOS) -->
+            <div id="section-hall-challenges" class="hidden space-y-4">
+                <div class="glass-panel rounded-2xl p-4 border border-sky-500/30 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                                <i class="fa-solid fa-compass text-sky-400"></i> Sugestões do Mês (5 de 60 no Ano)
+                            </h4>
+                            <p id="monthly-engagement-label" class="text-xs text-slate-400"></p>
+                        </div>
+                        <span id="challenge-hall-counter" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Hall: 0/60</span>
+                    </div>
+                    <div id="monthly-challenges-grid" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-4 border border-amber-500/30 space-y-3">
+                    <div>
+                        <h4 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                            <i class="fa-solid fa-medal text-amber-400"></i> Hall Completo dos 60 Desafios
+                        </h4>
+                        <p class="text-xs text-slate-400">Conclua qualquer desafio registrando uma entrada no Diário vinculada a ele.</p>
+                    </div>
+                    <div id="challenge-hall-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 5: LINHA DO TEMPO MULTIANO -->
+        <section id="tab-timeline" class="hidden space-y-4">
+            <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-display font-bold text-2xl text-white">Linha do Tempo Multiano</h3>
+                    <p class="text-xs text-slate-400">Histórico cronológico de metas conquistadas, missões com evidência e marcos do diário vinculados a metas.</p>
+                </div>
+                <div id="timeline-year-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div id="timeline-content" class="space-y-4"></div>
+        </section>
+    </main>
+
+    <!-- NAVEGAÇÃO MOBILE -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 glass-panel border-t border-slate-800 pb-safe flex justify-around py-2">
+        <button onclick="switchTab('goals')" data-tab="goals" class="nav-mobile flex flex-col items-center text-[10px] font-semibold"><i class="fa-solid fa-bullseye text-base"></i>Metas</button>
+        <button onclick="switchTab('missions')" data-tab="missions" class="nav-mobile flex flex-col items-center text-[10px] font-semibold"><i class="fa-solid fa-list-check text-base"></i>Missões</button>
+        <button onclick="switchTab('diary')" data-tab="diary" class="nav-mobile flex flex-col items-center text-[10px] font-semibold"><i class="fa-solid fa-book-journal-whills text-base"></i>Diário</button>
+        <button onclick="switchTab('achievements')" data-tab="achievements" class="nav-mobile flex flex-col items-center text-[10px] font-semibold"><i class="fa-solid fa-trophy text-base"></i>Conquistas</button>
+        <button onclick="switchTab('timeline')" data-tab="timeline" class="nav-mobile flex flex-col items-center text-[10px] font-semibold"><i class="fa-solid fa-timeline text-base"></i>Linha</button>
+    </nav>
+
+    <!-- MODAL: META -->
+    <div id="goal-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-5 w-full max-w-md space-y-3 animate-slide-up">
+            <div class="flex justify-between items-center">
+                <h3 id="goal-modal-title" class="font-display font-bold text-xl text-white">Nova Meta</h3>
+                <button onclick="closeGoalModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="hidden" id="goal-id">
+            <input id="goal-title" type="text" placeholder="Ex: Escrever e publicar meu livro" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white">
+            <textarea id="goal-desc" rows="2" placeholder="Critério de conclusão..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white"></textarea>
+            <div class="grid grid-cols-2 gap-2">
+                <select id="goal-pillar" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
                     <option value="personal">Crescimento Pessoal</option>
                     <option value="spiritual">Ego Espiritual</option>
                     <option value="professional">Crescimento Profissional</option>
                 </select>
-                <select id="status-filter" onchange="renderMissions()" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200">
-                    <option value="all">Todos os estados</option>
-                    <option value="pending">Pendentes</option>
-                    <option value="in_progress">Em Andamento</option>
-                    <option value="completed">Concluídas</option>
+                <select id="goal-rank" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                    <option value="C">Fácil / C (120 XP)</option>
+                    <option value="B">Médio / B (240 XP)</option>
+                    <option value="A">Difícil / A (400 XP)</option>
+                    <option value="S">Épico / S (650 XP)</option>
                 </select>
             </div>
-            <div id="missions-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-        </section>
-
-        <section id="tab-focus" class="hidden space-y-4">
-            <div class="glass-panel rounded-2xl p-4"><h3 class="font-display font-bold text-xl text-white">Foco Tático (até 3 metas ativas)</h3></div>
-            <div id="focus-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
-        </section>
-
-        <section id="tab-diary" class="hidden space-y-4">
-            <div class="glass-panel rounded-2xl p-4 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div><h3 class="font-display font-bold text-xl text-white">Diário do Herói (+30 XP / +10 Ouro)</h3><p id="diary-stats" class="text-xs text-slate-400">0 registros</p></div>
-                    <div class="flex flex-wrap gap-2">
-                        <select id="diary-theme" onchange="applyDiaryTheme()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200">
-                            <option value="theme-pautado">Caderno Pautado</option>
-                            <option value="theme-pergaminho">Diário Clássico (Pergaminho)</option>
-                            <option value="theme-pontilhado">Bullet Journal (Pontilhado)</option>
-                            <option value="theme-tactical">Tactical Dark</option>
-                            <option value="theme-quadriculado">Quadriculado</option>
-                        </select>
-                        <input id="diary-tag-input" type="text" placeholder="Etiqueta..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white w-28">
-                        <input id="diary-tag-color" type="color" value="#f97316" class="h-9 w-10 rounded-lg bg-slate-900 border border-slate-700 cursor-pointer">
-                    </div>
-                </div>
-                <div id="diary-page-preview" class="theme-pautado rounded-2xl p-4 space-y-3">
-                    <input id="diary-title" type="text" placeholder="Título do registro..." class="w-full bg-transparent font-bold text-lg focus:outline-none border-b border-current/20 pb-1">
-                    <textarea id="diary-content" rows="5" placeholder="Como foi o dia..." class="w-full bg-transparent text-sm focus:outline-none resize-none"></textarea>
-                    <div class="flex flex-wrap items-center gap-2 pt-2">
-                        <label class="cursor-pointer bg-slate-900/80 text-white px-3 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-camera"></i> Foto / Galeria<input type="file" accept="image/*" capture="environment" onchange="handleDiaryPhoto(event)" class="hidden"></label>
-                        <button onclick="saveDiaryEntry()" class="ml-auto bg-hero-emerald hover:bg-emerald-500 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs"><i class="fa-solid fa-floppy-disk"></i> Salvar Página</button>
-                    </div>
-                    <div id="diary-draft-photos" class="flex flex-wrap gap-3"></div>
-                </div>
-            </div>
-            <div id="diary-entries" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-        </section>
-
-        <section id="tab-shop" class="hidden space-y-4"><div id="shop-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div></section>
-        <section id="tab-badges" class="hidden space-y-4"><div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"></div></section>
-    </main>
-
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 glass-panel border-t border-slate-800 pb-safe flex justify-around py-2">
-        <button onclick="switchTab('missions')" class="flex flex-col items-center text-[11px] text-slate-300"><i class="fa-solid fa-crosshairs text-base"></i>Missões</button>
-        <button onclick="switchTab('focus')" class="flex flex-col items-center text-[11px] text-slate-300"><i class="fa-solid fa-fire text-base"></i>Foco</button>
-        <button onclick="switchTab('diary')" class="flex flex-col items-center text-[11px] text-slate-300"><i class="fa-solid fa-book-journal-whills text-base"></i>Diário</button>
-        <button onclick="switchTab('shop')" class="flex flex-col items-center text-[11px] text-slate-300"><i class="fa-solid fa-store text-base"></i>Loja</button>
-        <button onclick="switchTab('badges')" class="flex flex-col items-center text-[11px] text-slate-300"><i class="fa-solid fa-medal text-base"></i>Insígnias</button>
-    </nav>
-
-    <div id="mission-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-        <div class="glass-panel rounded-2xl p-5 w-full max-w-md space-y-3">
-            <h3 id="mission-modal-title" class="font-display font-bold text-xl text-white">Nova Missão</h3>
-            <input type="hidden" id="mission-id">
-            <input id="mission-title" type="text" placeholder="Título da meta..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
-            <textarea id="mission-desc" rows="2" placeholder="Critério de conclusão..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></textarea>
             <div class="grid grid-cols-2 gap-2">
-                <select id="mission-pillar" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"><option value="personal">Pessoal</option><option value="spiritual">Espiritual</option><option value="professional">Profissional</option></select>
-                <select id="mission-rank" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"><option value="C">Rank C (100 XP)</option><option value="B">Rank B (200 XP)</option><option value="A">Rank A (350 XP)</option><option value="S">Rank S (500 XP)</option></select>
+                <div>
+                    <label class="text-[11px] text-slate-400">Ano</label>
+                    <input id="goal-year" type="number" min="2024" max="2040" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+                <div>
+                    <label class="text-[11px] text-slate-400">Prazo (opcional)</label>
+                    <input id="goal-deadline" type="date" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
             </div>
+            <label class="flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
+                <input id="goal-favorite" type="checkbox" class="accent-amber-400"> Marcar como Favorita (Foco)
+            </label>
             <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeMissionModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm">Cancelar</button>
-                <button onclick="saveMission()" class="px-4 py-2 rounded-xl bg-hero-orange text-white font-semibold text-sm">Salvar</button>
+                <button onclick="closeGoalModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm">Cancelar</button>
+                <button onclick="saveGoal()" class="px-4 py-2 rounded-xl accent-bg text-slate-950 font-bold text-sm">Salvar Meta</button>
             </div>
         </div>
     </div>
 
-    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-        <div class="glass-panel rounded-2xl p-5 w-full max-w-md space-y-3">
-            <h3 class="font-display font-bold text-xl text-white">Backup & Modo Herói</h3>
-            <div class="flex gap-2">
-                <button onclick="exportBackup()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-xl text-sm font-semibold"><i class="fa-solid fa-download"></i> Exportar JSON</button>
-                <label class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-xl text-sm font-semibold text-center cursor-pointer"><i class="fa-solid fa-upload"></i> Importar<input type="file" accept=".json" onchange="importBackup(event)" class="hidden"></label>
+    <!-- MODAL: DETALHE & LINHA DO TEMPO DA META -->
+    <div id="goal-detail-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel rounded-2xl p-5 w-full max-w-2xl space-y-4 my-auto animate-slide-up max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start gap-3">
+                <div>
+                    <span id="detail-meta" class="text-xs font-bold accent-text uppercase"></span>
+                    <h3 id="detail-title" class="font-display font-bold text-2xl text-white"></h3>
+                    <p id="detail-desc" class="text-sm text-slate-400 mt-1"></p>
+                    <p id="detail-deadline-info" class="text-xs text-amber-300 mt-1.5"></p>
+                </div>
+                <button onclick="closeGoalDetailModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <button onclick="resetZeroHero()" class="w-full bg-rose-950/70 border border-rose-500/40 text-rose-200 py-2.5 rounded-xl text-sm font-semibold">Começar do Zero (Sem metas pré-carregadas)</button>
-            <button onclick="document.getElementById('settings-modal').classList.add('hidden')" class="w-full bg-slate-900 text-slate-400 py-2 rounded-xl text-xs">Fechar</button>
+            <div class="flex flex-wrap gap-2">
+                <button id="detail-complete-btn" onclick="completeGoalFromDetail()" class="accent-bg text-slate-950 font-bold px-4 py-2 rounded-xl text-xs"></button>
+                <button id="detail-edit-btn" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2 rounded-xl text-xs"><i class="fa-solid fa-pen"></i> Editar Meta</button>
+                <button id="detail-delete-btn" class="bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-semibold px-4 py-2 rounded-xl text-xs"><i class="fa-solid fa-trash"></i> Excluir</button>
+                <button id="detail-add-mission-btn" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2 rounded-xl text-xs"><i class="fa-solid fa-plus"></i> Adicionar Missão</button>
+            </div>
+            <div class="space-y-2">
+                <h4 class="font-display font-bold text-lg text-white">Missões Vinculadas</h4>
+                <div id="detail-missions" class="space-y-2"></div>
+            </div>
+            <div class="space-y-2">
+                <h4 class="font-display font-bold text-lg text-white">Linha do Tempo desta Meta</h4>
+                <div id="detail-timeline" class="space-y-2.5 border-l-2 accent-border pl-4 ml-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: MISSÃO / ETAPA -->
+    <div id="mission-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-5 w-full max-w-md space-y-3 animate-slide-up">
+            <div class="flex justify-between items-center">
+                <h3 id="mission-modal-title" class="font-display font-bold text-xl text-white">Nova Missão</h3>
+                <button onclick="closeMissionModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="hidden" id="mission-id">
+            <select id="mission-goal-id" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+            <input id="mission-title" type="text" placeholder="Ex: Escrever capítulo 1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white">
+            <div class="grid grid-cols-2 gap-2">
+                <select id="mission-rank" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                    <option value="C">Fácil / C (80 XP)</option>
+                    <option value="B">Médio / B (150 XP)</option>
+                    <option value="A">Difícil / A (260 XP)</option>
+                    <option value="S">Épico / S (400 XP)</option>
+                </select>
+                <input id="mission-deadline" type="date" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+            </div>
+            <textarea id="mission-evidence-note" rows="2" placeholder="Nota de evidência (opcional)..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white"></textarea>
+            <div class="flex items-center justify-between gap-2">
+                <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-white px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                    <i class="fa-solid fa-camera"></i> Foto Evidência
+                    <input type="file" accept="image/*" capture="environment" onchange="handleMissionPhoto(event)" class="hidden">
+                </label>
+                <span id="mission-photo-status" class="text-[11px] text-slate-400">Nenhuma foto</span>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeMissionModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm">Cancelar</button>
+                <button onclick="saveMission()" class="px-4 py-2 rounded-xl accent-bg text-slate-950 font-bold text-sm">Salvar Missão</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DIÁRIO (TELA CHEIA AO EDITAR / ESCREVER) -->
+    <div id="diary-modal" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col p-3 sm:p-6 overflow-y-auto">
+        <div class="glass-panel rounded-2xl p-4 sm:p-6 w-full max-w-5xl mx-auto flex-1 flex flex-col gap-4 border border-slate-700/80">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-800 pb-3">
+                <h3 class="font-display font-bold text-2xl text-white flex items-center gap-2">
+                    <i class="fa-solid fa-feather-pointed accent-text"></i> Editor de Página (Tela Cheia)
+                </h3>
+                <div class="flex gap-2">
+                    <button onclick="closeDiaryModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">Cancelar</button>
+                    <button onclick="saveDiaryEntry()" class="px-5 py-2 rounded-xl accent-bg text-slate-950 font-bold text-xs">Salvar Entrada</button>
+                </div>
+            </div>
+            <input type="hidden" id="diary-id">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <select id="diary-theme-select" onchange="updateDiaryEditorTheme()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    <option value="theme-pautado">Caderno Pautado</option>
+                    <option value="theme-pergaminho">Pergaminho Clássico</option>
+                    <option value="theme-pontilhado">Bullet Journal Pontilhado</option>
+                    <option value="theme-tactical">Tactical Dark</option>
+                    <option value="theme-quadriculado">Quadriculado</option>
+                </select>
+                <input id="diary-date-input" type="date" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <select id="diary-goal-link" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    <option value="">Vincular a Meta (marco automático)</option>
+                </select>
+            </div>
+            <select id="diary-challenge-link" class="w-full bg-slate-900 border border-sky-500/40 rounded-xl px-3 py-2 text-xs text-sky-200">
+                <option value="">Concluir Desafio no Hall (opcional)</option>
+            </select>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+                <input id="diary-title-input" type="text" placeholder="Título da entrada..." class="lg:col-span-6 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                <div class="lg:col-span-6 flex flex-wrap items-center gap-2">
+                    <input id="diary-tag-name" type="text" placeholder="Etiqueta..." class="flex-1 min-w-[110px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    <!-- Cores prontas de etiquetas -->
+                    <div id="diary-preset-swatches" class="flex items-center gap-1.5 bg-slate-900 px-2 py-1.5 rounded-xl border border-slate-700"></div>
+                    <input id="diary-tag-color" type="color" value="#10b981" title="Cor personalizada" class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-700 cursor-pointer">
+                </div>
+            </div>
+            <div id="diary-editor-surface" class="theme-pautado rounded-2xl p-5 flex-1 min-h-[300px] flex flex-col">
+                <textarea id="diary-content-input" class="w-full flex-1 min-h-[260px] bg-transparent text-base focus:outline-none resize-none" placeholder="Escreva com conforto em tela cheia. Vincular a uma meta adiciona um marco automático na linha do tempo..."></textarea>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-camera"></i> Foto (Câmera / Galeria)
+                    <input type="file" accept="image/*" capture="environment" multiple onchange="handleDiaryPhoto(event)" class="hidden">
+                </label>
+                <div id="diary-photo-preview" class="flex flex-wrap gap-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: AJUSTES, 4 TEMAS & BACKUP -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-5 w-full max-w-md space-y-4 animate-slide-up">
+            <div class="flex justify-between items-center">
+                <h3 class="font-display font-bold text-xl text-white">Temas, Backup & Ajustes</h3>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Seletor dos 4 Temas dentro de Configurações -->
+            <div class="space-y-2">
+                <label class="text-xs font-bold uppercase text-slate-300">Tema de Cores do App</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setThemeAccent('orange')" data-accent-btn="orange" class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white">
+                        <span class="w-4 h-4 rounded-full bg-orange-500"></span> Laranja
+                    </button>
+                    <button onclick="setThemeAccent('blue')" data-accent-btn="blue" class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white">
+                        <span class="w-4 h-4 rounded-full bg-sky-400"></span> Azul
+                    </button>
+                    <button onclick="setThemeAccent('green')" data-accent-btn="green" class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white">
+                        <span class="w-4 h-4 rounded-full bg-emerald-500"></span> Verde
+                    </button>
+                    <button onclick="setThemeAccent('neon-pink')" data-accent-btn="neon-pink" class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white">
+                        <span class="w-4 h-4 rounded-full bg-pink-500 shadow-[0_0_10px_#ec4899]"></span> Rosa Neon
+                    </button>
+                </div>
+            </div>
+
+            <!-- Gestão de Anos & Exportação de Pendências -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                <label class="text-xs font-bold uppercase text-slate-300 block">Ciclo Anual (01/01 a 31/12)</label>
+                <div class="flex gap-2">
+                    <input id="settings-new-year" type="number" min="2024" max="2050" placeholder="Ex: 2031" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    <button onclick="addYearFromSettings()" class="accent-bg text-slate-950 font-bold px-3.5 py-2 rounded-xl text-xs">+ Ano</button>
+                </div>
+                <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                    <input id="settings-carry-over" type="checkbox" class="accent-emerald-500"> Exportar metas não concluídas do ano atual para o novo ano
+                </label>
+                <button onclick="exportPendingGoalsNextYear()" class="w-full bg-slate-800 hover:bg-slate-700 text-amber-300 py-2 rounded-xl text-xs font-semibold">
+                    Exportar pendências de <span id="settings-current-year-label">2027</span> para o ano seguinte
+                </button>
+            </div>
+
+            <!-- Penalidade de Prazo & Backup JSON -->
+            <label class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-xl p-3 cursor-pointer">
+                <span class="text-xs text-slate-200 font-semibold">XP negativa ao concluir após o prazo</span>
+                <input id="setting-negative-xp" type="checkbox" onchange="toggleNegativeXP(this.checked)" class="accent-rose-500 w-4 h-4">
+            </label>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="exportBackup()" class="bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-download"></i> Exportar JSON
+                </button>
+                <label class="bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-upload"></i> Importar JSON
+                    <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+                </label>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 space-y-2">
+                <button onclick="openWipeConfirmModal()" class="w-full bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-rose-200 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-trash-can"></i> Limpar Todos os Dados (Começar do Zero)
+                </button>
+                <p class="text-[10px] text-slate-400 text-center">Apaga metas, missões, diário, XP, conquistas e desafios salvos neste navegador.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRMAÇÃO PARA LIMPAR TODOS OS DADOS -->
+    <div id="wipe-confirm-modal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-5 w-full max-w-sm space-y-4 animate-slide-up border border-rose-500/50">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 class="font-display font-bold text-xl text-white">Zerar Todos os Dados?</h3>
+                    <p class="text-[11px] text-rose-300">Esta ação não pode ser desfeita.</p>
+                </div>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Todas as metas, missões, páginas do diário, XP, conquistas e desafios serão apagados permanentemente para você começar do zero. Se quiser guardar uma cópia, exporte o backup JSON antes.
+            </p>
+            <div class="flex justify-end gap-2 pt-1">
+                <button onclick="closeWipeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Cancelar</button>
+                <button onclick="confirmWipeAllData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Sim, Zerar Tudo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: RETROSPECTIVA (MENSAL OU ANUAL) -->
+    <div id="retro-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-5 w-full max-w-md space-y-4 animate-slide-up border border-amber-400/50">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+                <div>
+                    <h3 id="retro-modal-title" class="font-display font-bold text-xl text-white">Lembrete de Retrospectiva</h3>
+                    <p id="retro-modal-sub" class="text-xs text-slate-400"></p>
+                </div>
+            </div>
+            <p id="retro-modal-body" class="text-sm text-slate-200"></p>
+            <div class="flex justify-end gap-2">
+                <button onclick="dismissRetroModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">Lembrar no sininho</button>
+                <button onclick="startRetroInDiary()" class="px-4 py-2 rounded-xl accent-bg text-slate-950 font-bold text-xs">Escrever no Diário</button>
+            </div>
         </div>
     </div>
 
     <script>
-        const STORAGE_KEY = 'HERO_GOALS_2027_STATE_V1';
-        const RANK_REWARDS = { C: [100, 25], B: [200, 50], A: [350, 90], S: [500, 150] };
-        const DEFAULT_GOALS = [
-            { id: 'g1', title: 'Construir um corpo de dar inveja', desc: 'Consistência de treino e composição corporal.', pillar: 'personal', rank: 'A', status: 'pending', focus: false },
-            { id: 'g2', title: 'Ler pelo menos 12 livros', desc: 'Média de 1 livro por mês.', pillar: 'personal', rank: 'B', status: 'pending', focus: false },
-            { id: 'g3', title: 'Escrever no Diário', desc: 'Registro regular de reflexões e progresso.', pillar: 'personal', rank: 'C', status: 'pending', focus: false },
-            { id: 'g4', title: 'Ver o mar mais vezes', desc: 'Pausas junto ao litoral para recarregar.', pillar: 'spiritual', rank: 'C', status: 'pending', focus: true },
-            { id: 'g5', title: 'Zerar pelo menos 3 jogos', desc: 'Concluir histórias até os créditos.', pillar: 'spiritual', rank: 'C', status: 'pending', focus: false },
-            { id: 'g6', title: 'Publicar meus livros', desc: 'Fechar edição, capa e lançamento.', pillar: 'professional', rank: 'S', status: 'pending', focus: true },
-            { id: 'g7', title: 'Criar aplicativos e soluções com IA', desc: 'Colocar ferramentas úteis em produção.', pillar: 'professional', rank: 'A', status: 'pending', focus: true },
-            { id: 'g8', title: 'Criar operação de renda extra', desc: 'Estruturar canal com margem e recorrência.', pillar: 'professional', rank: 'A', status: 'pending', focus: false }
-        ];
-        const SHOP_ITEMS = [
-            { id: 's1', name: 'Noite de Cinema / Série Sem Culpa', cost: 120, icon: 'fa-film' },
-            { id: 's2', name: 'Jantar Especial / Peça Nova', cost: 250, icon: 'fa-utensils' },
-            { id: 's3', name: 'Fim de Semana de Descompressão', cost: 500, icon: 'fa-umbrella-beach' }
+        const STORAGE_KEY = 'HERO_GOALS_MULTIANO_V3';
+        const RANK_XP = { C: 120, B: 240, A: 400, S: 650 };
+        const MISSION_XP = { C: 80, B: 150, A: 260, S: 400 };
+        const TAG_SWATCHES = ['#f97316', '#38bdf8', '#10b981', '#ec4899', '#eab308', '#8b5cf6', '#ef4444', '#14b8a6'];
+        const PILLAR_LABELS = {
+            personal: 'Crescimento Pessoal',
+            spiritual: 'Ego Espiritual',
+            professional: 'Crescimento Profissional'
+        };
+
+        // 30 Conquistas distintas com "how" sempre visível e "why" desbloqueado ao conquistar
+        const ACHIEVEMENTS_DEF = [
+            { id: 'a01', title: 'Primeiro Passo', how: 'Conclua sua 1ª meta.', why: 'Você quebrou a inércia e assumiu o comando.', xp: 100, icon: 'fa-bullseye', check: s => s.goals.some(g => g.status === 'completed') },
+            { id: 'a02', title: 'Dupla Tática', how: 'Conclua 3 metas no total.', why: 'Seu ritmo deixou de ser acaso.', xp: 160, icon: 'fa-shield', check: s => s.goals.filter(g => g.status === 'completed').length >= 3 },
+            { id: 'a03', title: 'Construtor de Impérios', how: 'Conclua 5 metas no total.', why: 'Consistência acima da motivação momentânea.', xp: 240, icon: 'fa-chess-rook', check: s => s.goals.filter(g => g.status === 'completed').length >= 5 },
+            { id: 'a04', title: 'Mestre das Metas', how: 'Conclua 10 metas no total.', why: 'Você transformou planejamento em identidade.', xp: 400, icon: 'fa-crown', check: s => s.goals.filter(g => g.status === 'completed').length >= 10 },
+            { id: 'a05', title: 'Pilar Pessoal', how: 'Conclua 2 metas de Crescimento Pessoal.', why: 'Você investiu em quem você é por dentro.', xp: 150, icon: 'fa-dumbbell', check: s => s.goals.filter(g => g.pillar === 'personal' && g.status === 'completed').length >= 2 },
+            { id: 'a06', title: 'Pilar Espiritual', how: 'Conclua 2 metas de Ego Espiritual.', why: 'Você protegeu sua paz e o prazer de viver.', xp: 150, icon: 'fa-spa', check: s => s.goals.filter(g => g.pillar === 'spiritual' && g.status === 'completed').length >= 2 },
+            { id: 'a07', title: 'Pilar Profissional', how: 'Conclua 2 metas de Crescimento Profissional.', why: 'Você elevou seu repertório e execução.', xp: 150, icon: 'fa-rocket', check: s => s.goals.filter(g => g.pillar === 'professional' && g.status === 'completed').length >= 2 },
+            { id: 'a08', title: 'Tríade em Harmonia', how: 'Conclua ao menos 1 meta em cada um dos 3 pilares.', why: 'Equilíbrio real entre corpo, mente e carreira.', xp: 260, icon: 'fa-scale-balanced', check: s => ['personal', 'spiritual', 'professional'].every(p => s.goals.some(g => g.pillar === p && g.status === 'completed')) },
+            { id: 'a09', title: 'Caçador Rank S', how: 'Conclua 1 meta de dificuldade Épico (Rank S).', why: 'Você encarou o topo sem recuar.', xp: 350, icon: 'fa-fire-flame-curved', check: s => s.goals.some(g => g.rank === 'S' && g.status === 'completed') },
+            { id: 'a10', title: 'Favorito em Ação', how: 'Conclua 1 meta marcada como Favorita.', why: 'Você executou o que realmente importava.', xp: 140, icon: 'fa-star', check: s => s.goals.some(g => g.favorite && g.status === 'completed') },
+            { id: 'a11', title: 'Senhor do Tempo', how: 'Conclua 1 meta ou missão dentro do prazo.', why: 'Disciplina de planner cumprida à risca.', xp: 160, icon: 'fa-clock', check: s => s.onTimeCompletions >= 1 },
+            { id: 'a12', title: 'Relógio Suíço', how: 'Acumule 5 entregas dentro do prazo.', why: 'Previsibilidade virou sua assinatura.', xp: 300, icon: 'fa-stopwatch', check: s => s.onTimeCompletions >= 5 },
+            { id: 'a13', title: 'Etapa por Etapa', how: 'Conclua 3 missões vinculadas a metas.', why: 'Grandes metas nascem de passos pequenos.', xp: 140, icon: 'fa-list-check', check: s => s.missions.filter(m => m.completed).length >= 3 },
+            { id: 'a14', title: 'Maratona de Missões', how: 'Conclua 10 missões vinculadas a metas.', why: 'Execução incansável no campo de batalha.', xp: 280, icon: 'fa-person-running', check: s => s.missions.filter(m => m.completed).length >= 10 },
+            { id: 'a15', title: 'Prova de Campo', how: 'Conclua 3 missões com foto ou nota de evidência.', why: 'Seus resultados têm registro concreto.', xp: 200, icon: 'fa-camera-retro', check: s => s.missions.filter(m => m.completed && (m.evidenceNote || m.evidencePhoto)).length >= 3 },
+            { id: 'a16', title: 'Álbum Tático', how: 'Anexe foto em pelo menos 2 missões concluídas.', why: 'Memória visual do seu progresso.', xp: 180, icon: 'fa-images', check: s => s.missions.filter(m => m.completed && m.evidencePhoto).length >= 2 },
+            { id: 'a17', title: 'Primeira Página', how: 'Escreva 1 entrada no Diário.', why: 'Você deu voz à sua jornada.', xp: 90, icon: 'fa-feather-pointed', check: s => s.diary.length >= 1 },
+            { id: 'a18', title: 'Memória Viva', how: 'Escreva 5 entradas no Diário.', why: 'Autoconhecimento contínuo registrado.', xp: 200, icon: 'fa-book-journal-whills', check: s => s.diary.length >= 5 },
+            { id: 'a19', title: 'Arquivo de Veterano', how: 'Escreva 15 entradas no Diário.', why: 'Um acervo vivo da sua evolução.', xp: 380, icon: 'fa-landmark', check: s => s.diary.length >= 15 },
+            { id: 'a20', title: 'Cronista Conectado', how: 'Vincule 1 entrada do Diário a uma meta.', why: 'Seu diário virou marco oficial na linha do tempo.', xp: 150, icon: 'fa-link', check: s => s.diary.some(d => d.goalId) },
+            { id: 'a21', title: 'Dois Invernos', how: 'Tenha entradas no Diário em 2 meses distintos.', why: 'Constância que atravessa o calendário.', xp: 190, icon: 'fa-calendar-check', check: s => new Set(s.diary.map(d => (d.date || '').slice(0, 7)).filter(Boolean)).size >= 2 },
+            { id: 'a22', title: 'Quatro Estações', how: 'Tenha entradas no Diário em 4 meses distintos.', why: 'Você acompanhou o ano inteiro de perto.', xp: 320, icon: 'fa-sun', check: s => new Set(s.diary.map(d => (d.date || '').slice(0, 7)).filter(Boolean)).size >= 4 },
+            { id: 'a23', title: 'Meio Ano de Histórias', how: 'Tenha entradas no Diário em 6 meses distintos.', why: 'Raríssima disciplina de reflexão anual.', xp: 450, icon: 'fa-award', check: s => new Set(s.diary.map(d => (d.date || '').slice(0, 7)).filter(Boolean)).size >= 6 },
+            { id: 'a24', title: 'Etiquetador', how: 'Use etiquetas coloridas em 3 entradas do Diário.', why: 'Organização visual que facilita reler o passado.', xp: 120, icon: 'fa-tags', check: s => s.diary.filter(d => d.tag).length >= 3 },
+            { id: 'a25', title: 'Fotógrafo do Diário', how: 'Adicione fotos em 3 entradas do Diário.', why: 'Você capturou instantes que palavras não alcançam.', xp: 210, icon: 'fa-camera', check: s => s.diary.filter(d => d.photos && d.photos.length > 0).length >= 3 },
+            { id: 'a26', title: 'Camaleão Tático', how: 'Experimente pelo menos 2 temas de cores no app.', why: 'Você personalizou o painel ao seu momento.', xp: 100, icon: 'fa-palette', check: s => (s.themesUsed || []).length >= 2 },
+            { id: 'a27', title: 'Espectro Completo', how: 'Experimente os 4 temas de cores do app.', why: 'Exploração total da estética do sistema.', xp: 200, icon: 'fa-wand-magic-sparkles', check: s => (s.themesUsed || []).length >= 4 },
+            { id: 'a28', title: 'Visionário Multiano', how: 'Cadastre metas em 2 ou mais anos diferentes.', why: 'Seu horizonte vai além de um único ciclo.', xp: 220, icon: 'fa-calendar-days', check: s => new Set(s.goals.map(g => g.year)).size >= 2 },
+            { id: 'a29', title: 'Guardião do Cofre', how: 'Exporte um backup JSON dos seus dados.', why: 'Segurança e soberania sobre sua história.', xp: 110, icon: 'fa-database', check: s => !!s.exportedBackup },
+            { id: 'a30', title: 'Lenda do Planejador', how: 'Alcance 2.000 XP acumulados.', why: 'Você dominou metas, missões e diário.', xp: 500, icon: 'fa-trophy', check: s => s.xp >= 2000 }
         ];
 
-        let state = loadState(), draftPhotos = [], soundEnabled = true;
+        const MONTHLY_CHALLENGES = [
+            { id: 'mc1', title: 'Caminhada sem telas', desc: 'Faça uma caminhada ao ar livre (orla, parque ou trilha) deixando o celular no bolso por 30 min.', level: 'Leve' },
+            { id: 'mc2', title: 'Receita fora da rotina', desc: 'Prepare um prato ou bebida que você nunca fez antes e registre uma foto no Diário.', level: 'Leve' },
+            { id: 'mc3', title: 'Leitura deslocada', desc: 'Leia ao menos 15 páginas de um tema fora do seu nicho habitual.', level: 'Moderado' },
+            { id: 'mc4', title: 'Revisão de rota', desc: 'Atualize prazos e quebre 1 meta grande em 2 missões práticas com evidência.', level: 'Moderado' },
+            { id: 'mc5', title: 'Encontro intencional', desc: 'Tenha uma conversa longa e presente com alguém importante sem pressa.', level: 'Intenso' },
+            { id: 'mc6', title: 'Carta para o próximo ano', desc: 'Escreva uma página no Diário vinculada a uma meta do próximo ano no seletor.', level: 'Intenso' }
+        ];
+
+        // 60 desafios distintos (5 por mês cobrindo 100% do catálogo no ano)
+        const SIXTY_CHALLENGES = [
+            { id: 'c01', title: 'Caminhada sem telas', level: 'Leve', desc: 'Caminhe 30 min ao ar livre sem olhar o celular.', why: 'Você desacelerou o ruído mental.' },
+            { id: 'c02', title: 'Água logo ao acordar', level: 'Leve', desc: 'Beba um copo grande de água antes do café.', why: 'Você começou o dia cuidando do corpo.' },
+            { id: 'c03', title: 'Organizar uma gaveta', level: 'Leve', desc: 'Arrume um pequeno espaço físico em 15 min.', why: 'Ordem externa gerou clareza interna.' },
+            { id: 'c04', title: 'Elogio genuíno', level: 'Leve', desc: 'Elogie sinceramente alguém sem esperar retorno.', why: 'Você fortaleceu um vínculo humano.' },
+            { id: 'c05', title: 'Nascer ou pôr do sol', level: 'Leve', desc: 'Pare 10 min para observar o céu e respirar.', why: 'Você praticou presença real.' },
+            { id: 'c06', title: 'Receita fora da rotina', level: 'Leve', desc: 'Prepare um prato ou bebida que nunca fez.', why: 'Você experimentou algo novo com as mãos.' },
+            { id: 'c07', title: 'Silêncio de 15 minutos', level: 'Leve', desc: 'Fique sem música, TV ou celular por 15 min.', why: 'Você ouviu os próprios pensamentos.' },
+            { id: 'c08', title: 'Alongamento noturno', level: 'Leve', desc: 'Alongue pescoço, costas e pernas antes de dormir.', why: 'Você preparou o corpo para descansar.' },
+            { id: 'c09', title: 'Foto de gratidão', level: 'Leve', desc: 'Fotografe algo simples que fez seu dia melhor.', why: 'Você treinou o olhar para o essencial.' },
+            { id: 'c10', title: 'Sem reclamar por 24h', level: 'Moderado', desc: 'Observe queixas e substitua por ação ou pausa.', why: 'Você elevou seu autocontrole.' },
+            { id: 'c11', title: 'Leitura deslocada', level: 'Moderado', desc: 'Leia 15 páginas de um tema fora do habitual.', why: 'Você expandiu seu repertório.' },
+            { id: 'c12', title: 'Revisão de rota', level: 'Moderado', desc: 'Quebre 1 meta grande em 2 missões práticas.', why: 'Você transformou desejo em plano.' },
+            { id: 'c13', title: 'Mão na massa analógica', level: 'Moderado', desc: 'Desenhe, escreva ou monte algo longe das telas.', why: 'Você descansou a mente digital.' },
+            { id: 'c14', title: 'Limpeza digital', level: 'Moderado', desc: 'Apague 20 fotos duplicadas ou apps sem uso.', why: 'Você reduziu distrações.' },
+            { id: 'c15', title: 'Conversa sem pressa', level: 'Moderado', desc: 'Ouça alguém importante sem interromper.', why: 'Você praticou escuta ativa.' },
+            { id: 'c16', title: 'Gasto zero no dia', level: 'Moderado', desc: 'Passe um dia inteiro sem compras por impulso.', why: 'Você retomou o controle financeiro.' },
+            { id: 'c17', title: 'Pausa à beira-mar/parque', level: 'Moderado', desc: 'Visite um lugar com natureza sem pressa.', why: 'Você recarregou sua energia vital.' },
+            { id: 'c18', title: 'Aprender um conceito novo', level: 'Moderado', desc: 'Estude e resuma 1 ideia útil no diário.', why: 'Você consolidou conhecimento real.' },
+            { id: 'c19', title: 'Dormir 1h mais cedo', level: 'Moderado', desc: 'Antecipe o sono em 1 hora hoje.', why: 'Você priorizou recuperação.' },
+            { id: 'c20', title: 'Gratidão escrita', level: 'Leve', desc: 'Liste 5 coisas pequenas que sustentam sua paz.', why: 'Você ancorou sua perspectiva.' },
+            { id: 'c21', title: 'Desligar notificações', level: 'Leve', desc: 'Mantenha o celular no modo silencioso por 3h.', why: 'Você protegeu seu foco.' },
+            { id: 'c22', title: 'Playlist de estação', level: 'Leve', desc: 'Monte uma trilha curta para o momento atual.', why: 'Você criou memória afetiva.' },
+            { id: 'c23', title: 'Caminhar por rua nova', level: 'Leve', desc: 'Explore um trajeto diferente no seu bairro.', why: 'Você saiu do piloto automático.' },
+            { id: 'c24', title: 'Café ou chá presente', level: 'Leve', desc: 'Tome sua bebida favorita sem mexer no celular.', why: 'Você desacelerou o instante.' },
+            { id: 'c25', title: 'Anotar 3 aprendizados', level: 'Leve', desc: 'Registre 3 lições da última semana.', why: 'Você transformou experiência em sabedoria.' },
+            { id: 'c26', title: 'Treino fora da zona', level: 'Moderado', desc: 'Teste um exercício ou modalidade nova.', why: 'Você superou a resistência inicial.' },
+            { id: 'c27', title: 'Resolver pendência chata', level: 'Moderado', desc: 'Finalize uma tarefa adiada há semanas.', why: 'Você liberou espaço mental.' },
+            { id: 'c28', title: 'Noite sem streaming', level: 'Moderado', desc: 'Troque tela por livro, jogo calmo ou conversa.', why: 'Você escolheu descanso ativo.' },
+            { id: 'c29', title: 'Escrita livre de 1 página', level: 'Moderado', desc: 'Escreva sem editar por 10 minutos seguidos.', why: 'Você deu vazão às ideias guardadas.' },
+            { id: 'c30', title: 'Retrospectiva do trimestre', level: 'Intenso', desc: 'Avalie o que manter, ajustar ou encerrar.', why: 'Você dirigiu seu ano com lucidez.' },
+            { id: 'c31', title: 'Encontro intencional', level: 'Intenso', desc: 'Combine um momento real com amigos ou família.', why: 'Você nutriu relações que importam.' },
+            { id: 'c32', title: 'Domingo sem produtividade', level: 'Intenso', desc: 'Um dia sem métricas nem cobrança de projetos.', why: 'Você respeitou o ritmo humano.' },
+            { id: 'c33', title: 'Pedir feedback honesto', level: 'Intenso', desc: 'Ouça um ponto cego de alguém de confiança.', why: 'Você escolheu crescer sem ego.' },
+            { id: 'c34', title: 'Publicar algo inacabado', level: 'Intenso', desc: 'Compartilhe um rascunho ou avanço real.', why: 'Você venceu o perfeccionismo.' },
+            { id: 'c35', title: 'Dizer não com calma', level: 'Intenso', desc: 'Recuse algo que foge das suas prioridades.', why: 'Você protegeu sua agenda.' },
+            { id: 'c36', title: 'Mentoria ou ajuda gratuita', level: 'Intenso', desc: 'Ajude alguém iniciante em algo que você domina.', why: 'Você multiplicou valor.' },
+            { id: 'c37', title: 'Jejum de redes 24h', level: 'Intenso', desc: 'Passe um dia inteiro sem abrir redes sociais.', why: 'Você retomou sua atenção.' },
+            { id: 'c38', title: 'Carta para o próximo ano', level: 'Intenso', desc: 'Escreva ao seu eu futuro no Diário.', why: 'Você criou ponte entre ciclos.' },
+            { id: 'c39', title: 'Revisar orçamento mensal', level: 'Moderado', desc: 'Mapeie entradas, saídas e desperdícios.', why: 'Você cuidou da sustentabilidade.' },
+            { id: 'c40', title: 'Praticar idioma 20 min', level: 'Moderado', desc: 'Leia, ouça ou fale outro idioma por 20 min.', why: 'Você ampliou seus horizontes.' },
+            { id: 'c41', title: 'Experiência cultural', level: 'Moderado', desc: 'Vá a cinema, show, exposição ou livraria.', why: 'Você alimentou repertório criativo.' },
+            { id: 'c42', title: 'Cuidar da postura', level: 'Leve', desc: 'Faça 3 pausas para alinhar ombros e coluna.', why: 'Você cuidou da ergonomia.' },
+            { id: 'c43', title: 'Doar 1 item sem uso', level: 'Leve', desc: 'Separe roupa ou livro para doar.', why: 'Você praticou desapego.' },
+            { id: 'c44', title: 'Escrever cena ou ideia', level: 'Leve', desc: 'Anote uma ideia solta sem obrigação de usar.', why: 'Você manteve a criatividade viva.' },
+            { id: 'c45', title: 'Respiração 4-4-4', level: 'Leve', desc: 'Faça 5 ciclos de respiração consciente.', why: 'Você regulou sua ansiedade.' },
+            { id: 'c46', title: 'Cozinhar para alguém', level: 'Moderado', desc: 'Prepare uma refeição simples para compartilhar.', why: 'Você cuidou pelo gesto.' },
+            { id: 'c47', title: 'Explorar gênero novo', level: 'Moderado', desc: 'Teste um filme, música ou jogo diferente.', why: 'Você abriu novas janelas.' },
+            { id: 'c48', title: 'Planejar a semana', level: 'Moderado', desc: 'Defina as 3 prioridades antes de segunda-feira.', why: 'Você começou com direção.' },
+            { id: 'c49', title: 'Concluir 1 capítulo', level: 'Moderado', desc: 'Avance um capítulo de livro ou projeto autoral.', why: 'Você manteve tração real.' },
+            { id: 'c50', title: 'Rever metas antigas', level: 'Moderado', desc: 'Veja o que já evoluiu desde o início do ano.', why: 'Você reconheceu sua caminhada.' },
+            { id: 'c51', title: 'Desconectar 1h antes', level: 'Intenso', desc: 'Sem telas na última hora antes de dormir.', why: 'Você melhorou a qualidade do sono.' },
+            { id: 'c52', title: 'Micro-viagem ou passeio', level: 'Intenso', desc: 'Visite uma cidade ou praia vizinha.', why: 'Você renovou o olhar.' },
+            { id: 'c53', title: 'Encerrar um ciclo', level: 'Intenso', desc: 'Feche uma pendência emocional ou projeto parado.', why: 'Você abriu espaço para o novo.' },
+            { id: 'c54', title: 'Celebrar uma vitória', level: 'Leve', desc: 'Reconheça em voz alta ou texto algo que deu certo.', why: 'Você validou seu esforço.' },
+            { id: 'c55', title: 'Revisar guarda-roupa', level: 'Moderado', desc: 'Separe peças que ainda combinam com quem você é.', why: 'Você alinhou imagem e identidade.' },
+            { id: 'c56', title: 'Testar ferramenta de IA', level: 'Moderado', desc: 'Use IA para resolver um problema prático real.', why: 'Você aplicou tecnologia com propósito.' },
+            { id: 'c57', title: 'Análise de caso', level: 'Intenso', desc: 'Documente um problema e solução do seu trabalho.', why: 'Você fortaleceu seu portfólio.' },
+            { id: 'c58', title: 'Caminhada fotográfica', level: 'Leve', desc: 'Saia para registrar 5 detalhes bonitos da cidade.', why: 'Você redescobriu o cotidiano.' },
+            { id: 'c59', title: 'Desafiar uma crença', level: 'Intenso', desc: 'Escreva sobre uma limitação que você pode rever.', why: 'Você ampliou sua coragem.' },
+            { id: 'c60', title: 'Retrospectiva anual', level: 'Intenso', desc: 'Resuma aprendizados, vitórias e próximos passos.', why: 'Você fechou o ano com consciência.' }
+        ];
+
+        // 44 Metas completas de 2027 (14 iniciais da lista original + 30 metas sugeridas nos 3 pilares)
+        function build44DefaultGoals() {
+            const raw = [
+                // 14 Metas Iniciais (da imagem Metas 2027)
+                ['Começar a construir um corpo de dar inveja', 'Consistência de treino, força e composição corporal.', 'personal', 'S', true],
+                ['Me forçar a gostar de esportes', 'Experimentar modalidades até encontrar prazer no movimento.', 'personal', 'B', false],
+                ['Escrever no Diário', 'Manter registro frequente de reflexões e aprendizados.', 'personal', 'C', false],
+                ['Ler pelo menos 12 livros', 'Média de 1 livro concluído por mês em 2027.', 'personal', 'B', false],
+                ['Dar continuidade ao meu livro', 'Avançar capítulos com ritmo constante de escrita.', 'professional', 'A', true],
+                ['Ver o mar mais vezes', 'Pausas junto ao litoral para contemplação e paz.', 'spiritual', 'C', false],
+                ['Zerar pelo menos 3 jogos', 'Concluir 3 jogos até os créditos curtindo a jornada.', 'spiritual', 'C', false],
+                ['Perder peso', 'Atingir a meta de redução com saúde e constância.', 'personal', 'A', false],
+                ['Mudar o guarda roupa', 'Renovar peças-chave alinhadas ao seu estilo atual.', 'personal', 'B', false],
+                ['Investir mais no relacionamento', 'Criar momentos presentes e intencionais sem distrações.', 'personal', 'A', true],
+                ['Ver mais os amigos', 'Estar presente em encontros reais com quem importa.', 'spiritual', 'B', false],
+                ['Publicar meus livros', 'Fechar revisão, capa, diagramação e lançamento oficial.', 'professional', 'S', true],
+                ['Investir em habilidades de IA para criar um aplicativo e desenvolver soluções', 'Dominar IA aplicada e colocar soluções reais em produção.', 'professional', 'S', true],
+                ['Criar uma operação de renda extra', 'Estruturar fonte paralela com margem e previsibilidade.', 'professional', 'S', false],
+                // +10 Crescimento Pessoal
+                ['Praticar escuta ativa em conversas difíceis', 'Ouvir sem interromper ou preparar resposta antes de entender o outro.', 'personal', 'B', false],
+                ['Estabelecer ritual semanal de gratidão e revisão de falhas', 'Registrar erros e ajustes toda semana sem autossabotagem.', 'personal', 'C', false],
+                ['Criar um limite saudável de tela após certo horário', 'Proteger o sono e a presença com quem está por perto.', 'personal', 'B', false],
+                ['Assumir compromisso voluntário ou mentoria pontual', 'Ajudar alguém iniciante sem esperar retorno.', 'personal', 'B', false],
+                ['Revisar e ajustar padrão de gastos por impulso', 'Esperar 48h antes de compras não planejadas.', 'personal', 'B', false],
+                ['Melhorar constância de mobilidade e alongamento', 'Prevenir lesões e complementar os treinos.', 'personal', 'C', false],
+                ['Pedir feedback honesto a 3 pessoas de confiança', 'Mapear pontos cegos de comunicação e postura.', 'personal', 'B', false],
+                ['Manter rotina de check-ins intencionais com família e amigos', 'Ir além do "tudo bem?" rápido.', 'personal', 'C', false],
+                ['Praticar paciência em filas, trânsito e imprevistos', 'Tratar atrito cotidiano como treino emocional.', 'personal', 'C', false],
+                ['Desenvolver padrão estético autoral sem excesso de ruído', 'Refinar caimento e peças-chave em vez de acumular.', 'personal', 'B', false],
+                // +10 Ego Espiritual
+                ['Fazer caminhadas contemplativas à beira-mar sem fones', 'Transformar o ver o mar em pausa sensorial.', 'spiritual', 'C', false],
+                ['Explorar um gênero ou estética nova nos jogos', 'Experimentar uma obra curta, artística ou narrativa.', 'spiritual', 'C', false],
+                ['Criar um caderno analógico de rascunhos soltos', 'Frases, cenas e ideias sem obrigação de virar produto.', 'spiritual', 'C', false],
+                ['Participar de uma experiência cultural ao vivo por trimestre', 'Show, peça, exposição, cinema de rua ou feira literária.', 'spiritual', 'B', false],
+                ['Cozinhar uma receita complexa do zero por mês', 'Foco no processo, aromas e descanso mental.', 'spiritual', 'B', false],
+                ['Reservar um "domingo sem produtividade"', 'Sem métricas, planilhas ou culpa por descansar.', 'spiritual', 'C', false],
+                ['Montar uma trilha sonora por estação do ano', 'Associar memória afetiva aos ciclos de 2027.', 'spiritual', 'C', false],
+                ['Experimentar um hobby manual fora das telas', 'Desenho, marcenaria leve, cerâmica ou fotografia.', 'spiritual', 'B', false],
+                ['Criar um cantinho de descompressão em casa', 'Iluminação quente e zero notificação de trabalho.', 'spiritual', 'B', false],
+                ['Fazer uma viagem curta de fim de semana só para desacelerar', 'Roteiro leve sem tentar fazer tudo.', 'spiritual', 'B', false],
+                // +10 Crescimento Profissional
+                ['Dominar arquitetura de agentes e RAG em produção', 'Sair de protótipos para fluxos avaliados e versionados.', 'professional', 'S', false],
+                ['Construir e lançar um MVP funcional com usuários reais', 'Validar retenção e dor real antes de escalar.', 'professional', 'S', false],
+                ['Estruturar um funil editorial para seus livros', 'Bastidores, amostras, captura e calendário de lançamento.', 'professional', 'A', false],
+                ['Aprofundar-se em unit economics e precificação de renda extra', 'Margem líquida, CAC, LTV e previsibilidade de caixa.', 'professional', 'A', false],
+                ['Criar um portfólio público de casos reais', 'Problemas, decisões técnicas e resultados mensuráveis.', 'professional', 'A', false],
+                ['Aprimorar escrita persuasiva e storytelling aplicado', 'Para ficção, propostas, produtos e apresentações.', 'professional', 'B', false],
+                ['Automatizar sistema próprio de gestão de conhecimento', 'Conectar leituras, diário e ideias de apps sem atrito.', 'professional', 'B', false],
+                ['Estudar distribuição e aquisição orgânica', 'SEO, comunidades, parcerias e retenção.', 'professional', 'A', false],
+                ['Praticar inglês técnico e conversação com regularidade', 'Ampliar acesso a documentações e mercados.', 'professional', 'B', false],
+                ['Conduzir uma retrospectiva trimestral de carreira', 'Decidir o que dobrar, delegar e cortar a cada 90 dias.', 'professional', 'B', false]
+            ];
+            return raw.map((item, idx) => ({
+                id: `goal_${idx + 1}`,
+                title: item[0],
+                desc: item[1],
+                pillar: item[2],
+                rank: item[3],
+                year: 2027,
+                deadline: '',
+                favorite: item[4],
+                status: 'pending',
+                completedAt: null,
+                timeline: []
+            }));
+        }
+
+        function defaultState() {
+            return {
+                name: 'Herói',
+                xp: 0,
+                accent: 'orange',
+                themesUsed: ['orange'],
+                negativeXP: true,
+                activeYear: 2027,
+                years: [2026, 2027, 2028, 2029, 2030],
+                onTimeCompletions: 0,
+                unlockedAchievements: [],
+                completedChallenges: [],
+                notifications: [],
+                dismissedRetros: [],
+                startedFromZero: true,
+                goals: [],
+                missions: [],
+                diary: []
+            };
+        }
+
+        let state = loadState();
+        let currentTab = 'goals';
+        let currentHallTab = 'emblems';
+        let onlyFavorites = false;
+        let achFilter = 'all';
+        let diaryTagFilter = 'all';
+        let timelineYearFilter = 'all';
+        let detailGoalId = null;
+        let draftMissionPhoto = '';
+        let draftDiaryPhotos = [];
+        let fireworksStopTimer = null;
+        let fireworksRafId = null;
+        let activeRetroContext = null;
 
         function loadState() {
-            try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (_) {}
-            return { name: 'Herói 2027', xp: 0, gold: 0, streak: 1, goals: structuredClone(DEFAULT_GOALS), diary: [], purchases: [] };
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return { ...defaultState(), ...parsed };
+                }
+            } catch (_) {}
+            return defaultState();
         }
-        function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-        function beep(freq = 660, duration = 0.12) {
-            if (!soundEnabled) return;
-            try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.frequency.value = freq; gain.gain.value = 0.05; osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + duration); } catch (_) {}
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (_) {}
         }
-        function toast(msg, color = 'border-hero-orange') {
+
+        function getGoalProgress(goalId) {
+            const ms = state.missions.filter(m => m.goalId === goalId);
+            if (!ms.length) return 0;
+            return Math.round((ms.filter(m => m.completed).length / ms.length) * 100);
+        }
+
+        function toggleFavFilter() {
+            onlyFavorites = !onlyFavorites;
+            const btn = document.getElementById('goal-fav-toggle');
+            btn.innerHTML = onlyFavorites
+                ? '<i class="fa-solid fa-star"></i> Ver: Apenas Favoritas'
+                : '<i class="fa-regular fa-star"></i> Ver: Todas as Metas';
+            btn.classList.toggle('bg-amber-500/20', onlyFavorites);
+            renderGoals();
+        }
+
+        // Notificação lateral estilosa de prêmio / conquista
+        function toast(msg, border = 'border-amber-400', isPrize = false) {
             const el = document.createElement('div');
-            el.className = `glass-panel border-l-4 ${color} text-white text-xs px-4 py-3 rounded-xl shadow-lg`;
-            el.textContent = msg;
+            el.className = `${isPrize ? 'prize-toast' : 'glass-panel border-l-4 ' + border} text-white text-xs font-semibold px-4 py-3.5 rounded-2xl shadow-2xl animate-slide-up flex items-center gap-3`;
+            el.innerHTML = isPrize
+                ? `<div class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/60 flex items-center justify-center text-amber-300 shrink-0"><i class="fa-solid fa-award text-base"></i></div><div><span class="block text-[10px] uppercase tracking-wider text-amber-300 font-bold">Recompensa Registrada</span><span>${msg}</span></div>`
+                : `<span>${msg}</span>`;
             document.getElementById('toast-container').appendChild(el);
-            setTimeout(() => el.remove(), 2800);
+            setTimeout(() => el.remove(), isPrize ? 4200 : 3000);
         }
-        function burstConfetti() {
-            const canvas = document.getElementById('fx-canvas'), ctx = canvas.getContext('2d');
-            canvas.width = innerWidth; canvas.height = innerHeight;
-            const parts = Array.from({ length: 45 }, () => ({ x: canvas.width / 2, y: canvas.height / 2, vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.8) * 12, color: ['#f97316', '#10b981', '#f59e0b', '#38bdf8'][Math.floor(Math.random() * 4)], life: 45 }));
-            (function step() { ctx.clearRect(0, 0, canvas.width, canvas.height); parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.life--; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 6, 6); }); if (parts.some(p => p.life > 0)) requestAnimationFrame(step); })();
+
+        // Queima de fogos com encerramento garantido em até 5 segundos
+        function burstFireworks() {
+            const canvas = document.getElementById('fx-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+
+            if (fireworksRafId) cancelAnimationFrame(fireworksRafId);
+            if (fireworksStopTimer) clearTimeout(fireworksStopTimer);
+
+            const colors = ['#f97316', '#38bdf8', '#10b981', '#ec4899', '#facc15', '#ffffff'];
+            const sparks = [];
+
+            const spawnBurst = (cx, cy) => {
+                for (let i = 0; i < 26; i++) {
+                    const angle = (Math.PI * 2 * i) / 26 + (Math.random() - 0.5) * 0.25;
+                    const speed = 2.2 + Math.random() * 5.2;
+                    sparks.push({
+                        x: cx,
+                        y: cy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        size: 2.2 + Math.random() * 2.4
+                    });
+                }
+            };
+
+            const startTime = performance.now();
+            const maxDurationMs = 4800; // Garante encerramento <= 5s
+            spawnBurst(canvas.width * 0.5, canvas.height * 0.35);
+            setTimeout(() => { if (performance.now() - startTime < maxDurationMs) spawnBurst(canvas.width * 0.28, canvas.height * 0.28); }, 650);
+            setTimeout(() => { if (performance.now() - startTime < maxDurationMs) spawnBurst(canvas.width * 0.74, canvas.height * 0.32); }, 1350);
+            setTimeout(() => { if (performance.now() - startTime < maxDurationMs) spawnBurst(canvas.width * 0.55, canvas.height * 0.24); }, 2200);
+
+            const stopNow = () => {
+                if (fireworksRafId) cancelAnimationFrame(fireworksRafId);
+                fireworksRafId = null;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            };
+
+            fireworksStopTimer = setTimeout(stopNow, 5000);
+
+            const tick = (now) => {
+                if (now - startTime >= maxDurationMs) {
+                    stopNow();
+                    return;
+                }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = sparks.length - 1; i >= 0; i--) {
+                    const s = sparks[i];
+                    s.x += s.vx;
+                    s.y += s.vy;
+                    s.vy += 0.085;
+                    s.vx *= 0.985;
+                    s.alpha -= 0.019;
+                    if (s.alpha <= 0) {
+                        sparks.splice(i, 1);
+                        continue;
+                    }
+                    ctx.globalAlpha = Math.max(0, s.alpha);
+                    ctx.fillStyle = s.color;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                fireworksRafId = requestAnimationFrame(tick);
+            };
+            fireworksRafId = requestAnimationFrame(tick);
         }
-        function switchTab(tab) {
-            ['missions', 'focus', 'diary', 'shop', 'badges'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
-            document.querySelectorAll('.nav-btn').forEach(b => { const active = b.dataset.tab === tab; b.classList.toggle('bg-hero-orange', active); b.classList.toggle('text-white', active); });
+
+        // Seletor de ano (cadastro de novos anos fica em Configurações)
+        function renderYearSelect() {
+            const years = [...new Set([2026, 2027, ...state.years])].sort((a, b) => a - b);
+            state.years = years;
+            const sel = document.getElementById('global-year-select');
+            if (sel) {
+                sel.innerHTML = years.map(y => `<option value="${y}" ${y === state.activeYear ? 'selected' : ''}>${y}</option>`).join('');
+            }
+            const yrLabel = document.getElementById('settings-current-year-label');
+            if (yrLabel) yrLabel.textContent = state.activeYear;
+            updateDaysLeftCounter();
+        }
+
+        function updateDaysLeftCounter() {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const y = Number(state.activeYear);
+            const start = new Date(y, 0, 1);
+            const end = new Date(y, 11, 31);
+            const el = document.getElementById('days-left-text');
+            const badge = document.getElementById('days-left-badge');
+            if (!el) return;
+
+            if (today > end) {
+                el.textContent = `Encerrado (${y})`;
+                if (badge) badge.title = `Ciclo ${y} encerrado em 31/12/${y}`;
+            } else if (today < start) {
+                const daysUntilEnd = Math.ceil((end - today) / 86400000);
+                const cycleDays = Math.round((end - start) / 86400000) + 1;
+                el.textContent = `${daysUntilEnd}d p/ 31/12/${y}`;
+                if (badge) badge.title = `Ciclo ${y}: ${cycleDays} dias (01/01/${y} a 31/12/${y})`;
+            } else {
+                const daysLeft = Math.ceil((end - today) / 86400000);
+                el.textContent = daysLeft === 0 ? 'Último dia!' : `${daysLeft}d p/ 31/12`;
+                if (badge) badge.title = `Restam ${daysLeft} dias para encerrar o ciclo de ${y}`;
+            }
+        }
+
+        function addYearFromSettings() {
+            const val = Number(document.getElementById('settings-new-year').value);
+            if (!val || val < 2024 || val > 2050) return toast('Informe um ano válido (2024–2050).', 'border-rose-500');
+            const carryOver = document.getElementById('settings-carry-over').checked;
+            if (!state.years.includes(val)) state.years.push(val);
+            state.years.sort((a, b) => a - b);
+            if (carryOver) {
+                const pending = state.goals.filter(g => g.year === state.activeYear && g.status !== 'completed');
+                pending.forEach(g => {
+                    state.goals.unshift({
+                        ...structuredClone(g),
+                        id: `goal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        year: val,
+                        deadline: '',
+                        timeline: [{ date: new Date().toISOString().slice(0, 10), type: 'carry', text: `Exportada como pendência de ${state.activeYear}` }]
+                    });
+                });
+                toast(`${pending.length} meta(s) pendente(s) exportada(s) para ${val}!`, 'border-emerald-400', true);
+            } else {
+                toast(`Ano ${val} cadastrado (01/01 a 31/12)!`, 'border-sky-400');
+            }
+            state.activeYear = val;
+            document.getElementById('settings-new-year').value = '';
+            saveState();
+            renderYearSelect();
             renderAll();
         }
+
+        function exportPendingGoalsNextYear() {
+            const nextYear = state.activeYear + 1;
+            if (!state.years.includes(nextYear)) state.years.push(nextYear);
+            state.years.sort((a, b) => a - b);
+            const pending = state.goals.filter(g => g.year === state.activeYear && g.status !== 'completed');
+            if (!pending.length) return toast('Nenhuma meta pendente neste ano.', 'border-sky-400');
+            pending.forEach(g => {
+                state.goals.unshift({
+                    ...structuredClone(g),
+                    id: `goal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                    year: nextYear,
+                    deadline: '',
+                    timeline: [{ date: new Date().toISOString().slice(0, 10), type: 'carry', text: `Exportada como pendência de ${state.activeYear}` }]
+                });
+            });
+            saveState();
+            renderYearSelect();
+            renderAll();
+            toast(`${pending.length} pendência(s) copiada(s) para ${nextYear}.`, 'border-amber-400', true);
+        }
+
+        // Notificações & Lembretes de Retrospectiva Mensal / Anual (20/12)
+        function pushNotification(id, title, body, type) {
+            state.notifications = state.notifications || [];
+            if (state.notifications.some(n => n.id === id)) return;
+            state.notifications.unshift({ id, title, body, type, date: new Date().toISOString().slice(0, 10) });
+            saveState();
+            renderNotifications();
+        }
+
+        function checkRetroReminders() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = now.getMonth();
+            const d = now.getDate();
+            const lastDay = new Date(y, m + 1, 0).getDate();
+
+            const monthKey = `retro_m_${y}_${m + 1}`;
+            const yearKey = `retro_y_${y}`;
+            state.dismissedRetros = state.dismissedRetros || [];
+
+            if (m === 11 && d >= 20 && !state.dismissedRetros.includes(yearKey)) {
+                activeRetroContext = { id: yearKey, title: `Retrospectiva Anual ${y}`, sub: 'Lembrete de 20 de dezembro', body: 'Hora de revisar suas metas do ano, celebrar vitórias e decidir o que levar para o próximo ciclo.' };
+                pushNotification(yearKey, activeRetroContext.title, activeRetroContext.body, 'annual');
+                openRetroModal();
+                return;
+            }
+            if (d >= lastDay - 1 && !state.dismissedRetros.includes(monthKey)) {
+                activeRetroContext = { id: monthKey, title: `Retrospectiva de Fechamento do Mês`, sub: `${d}/${m + 1}/${y}`, body: 'O mês está fechando! Registre no Diário seus aprendizados, ajustes e próximos passos.' };
+                pushNotification(monthKey, activeRetroContext.title, activeRetroContext.body, 'monthly');
+                openRetroModal();
+            }
+        }
+
+        function openRetroModal() {
+            if (!activeRetroContext) return;
+            document.getElementById('retro-modal-title').textContent = activeRetroContext.title;
+            document.getElementById('retro-modal-sub').textContent = activeRetroContext.sub;
+            document.getElementById('retro-modal-body').textContent = activeRetroContext.body;
+            document.getElementById('retro-modal').classList.remove('hidden');
+        }
+
+        function dismissRetroModal() {
+            if (activeRetroContext && !state.dismissedRetros.includes(activeRetroContext.id)) {
+                state.dismissedRetros.push(activeRetroContext.id);
+                saveState();
+            }
+            document.getElementById('retro-modal').classList.add('hidden');
+        }
+
+        function startRetroInDiary() {
+            dismissRetroModal();
+            openDiaryModal();
+            document.getElementById('diary-title-input').value = activeRetroContext ? activeRetroContext.title : 'Retrospectiva';
+        }
+
+        function toggleNotifPanel() {
+            document.getElementById('notif-dropdown').classList.toggle('hidden');
+            renderNotifications();
+        }
+
+        function clearNotifications() {
+            state.notifications = [];
+            saveState();
+            renderNotifications();
+        }
+
+        function renderNotifications() {
+            const list = state.notifications || [];
+            const dot = document.getElementById('notif-dot');
+            if (dot) {
+                dot.textContent = list.length;
+                dot.classList.toggle('hidden', list.length === 0);
+            }
+            const container = document.getElementById('notif-list');
+            if (!container) return;
+            container.innerHTML = list.map(n => `
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 space-y-1">
+                    <p class="text-xs font-bold text-white">${n.title}</p>
+                    <p class="text-[11px] text-slate-400">${n.body}</p>
+                    <button onclick="openDiaryModal(); document.getElementById('diary-title-input').value='${n.title.replace(/'/g, '')}'; document.getElementById('notif-dropdown').classList.add('hidden');" class="text-[10px] font-bold accent-text">Abrir no Diário →</button>
+                </div>
+            `).join('') || '<p class="text-xs text-slate-400 text-center py-3">Nenhuma notificação pendente.</p>';
+        }
+
+        function burstConfetti() {
+            const canvas = document.getElementById('fx-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+            const colors = ['#f97316', '#3b82f6', '#10b981', '#ff2a85', '#f59e0b'];
+            const parts = Array.from({ length: 48 }, () => ({
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                vx: (Math.random() - 0.5) * 14,
+                vy: (Math.random() - 0.85) * 13,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                life: 45
+            }));
+            (function step() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                parts.forEach(p => {
+                    p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.life--;
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, 6, 6);
+                });
+                if (parts.some(p => p.life > 0)) requestAnimationFrame(step);
+            })();
+        }
+
+        // Cálculo de XP com prazo (planner)
+        function calcDeadlineXP(baseXP, deadlineStr) {
+            if (!deadlineStr) return { xp: baseXP, label: 'Sem prazo', onTime: false };
+            const today = new Date().toISOString().slice(0, 10);
+            if (today <= deadlineStr) {
+                const bonus = Math.round(baseXP * 0.15);
+                return { xp: baseXP + bonus, label: `No prazo (+${bonus} bônus)`, onTime: true };
+            }
+            if (state.negativeXP) {
+                const penalty = -Math.round(baseXP * 0.5);
+                return { xp: penalty, label: `Atrasado (${penalty} XP)`, onTime: false };
+            }
+            const reduced = Math.round(baseXP * 0.4);
+            return { xp: reduced, label: `Atrasado (reduzido)`, onTime: false };
+        }
+
+        function setThemeAccent(accent) {
+            state.accent = accent;
+            if (!state.themesUsed.includes(accent)) state.themesUsed.push(accent);
+            document.documentElement.setAttribute('data-accent', accent);
+            document.querySelectorAll('[data-accent-btn]').forEach(btn => {
+                const active = btn.dataset.accentBtn === accent;
+                btn.classList.toggle('border-white', active);
+                btn.classList.toggle('scale-110', active);
+            });
+            evaluateAchievements();
+            saveState();
+        }
+
+        function changeYear(year) {
+            state.activeYear = Number(year);
+            saveState();
+            renderYearSelect();
+            renderAll();
+        }
+
+        function addNewYear() {
+            const input = prompt('Digite o ano para adicionar (ex: 2031):');
+            const y = Number(input);
+            if (!y || y < 2020 || y > 2050) return;
+            if (!state.years.includes(y)) state.years.push(y);
+            state.years.sort((a, b) => a - b);
+            state.activeYear = y;
+            saveState();
+            renderYearSelect();
+            renderAll();
+            toast(`Ano ${y} adicionado!`);
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            ['goals', 'missions', 'diary', 'achievements', 'timeline'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+            });
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                const active = b.dataset.tab === tab;
+                b.className = `nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${active ? 'accent-bg text-slate-950' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`;
+            });
+            document.querySelectorAll('.nav-mobile').forEach(b => {
+                b.classList.toggle('accent-text', b.dataset.tab === tab);
+            });
+            renderAll();
+        }
+
+        function evaluateAchievements() {
+            let newlyUnlocked = false;
+            ACHIEVEMENTS_DEF.forEach(a => {
+                if (!state.unlockedAchievements.includes(a.id) && a.check(state)) {
+                    state.unlockedAchievements.push(a.id);
+                    state.xp += a.xp;
+                    newlyUnlocked = true;
+                    toast(`${a.title} (+${a.xp} XP)`, 'border-amber-400', true);
+                }
+            });
+            if (newlyUnlocked) burstFireworks();
+        }
+
         function renderHeader() {
-            const level = Math.floor(state.xp / 500) + 1, xpInLevel = state.xp % 500;
-            const completed = state.goals.filter(g => g.status === 'completed').length, total = state.goals.length;
-            document.getElementById('hero-name-display').textContent = state.name;
+            const level = Math.floor(Math.max(0, state.xp) / 500) + 1;
+            const xpMod = ((state.xp % 500) + 500) % 500;
+            const cls = level >= 10 ? 'Lenda' : level >= 6 ? 'Estrategista' : level >= 3 ? 'Guardião' : 'Recruta';
+            const yearGoals = state.goals.filter(g => g.year === state.activeYear);
+            const doneGoals = yearGoals.filter(g => g.status === 'completed').length;
+
+            document.getElementById('hero-name').textContent = state.name;
+            document.getElementById('hero-class-badge').textContent = cls;
             document.getElementById('hero-level-badge').textContent = `NV ${level}`;
-            document.getElementById('hero-xp-text').textContent = `${xpInLevel} / 500 XP`;
-            document.getElementById('hero-xp-bar').style.width = `${(xpInLevel / 500) * 100}%`;
-            document.getElementById('hero-gold').textContent = state.gold;
-            document.getElementById('hero-streak').textContent = `${state.streak} dia`;
-            document.getElementById('hero-completed-count').textContent = `${completed}/${total}`;
-            document.getElementById('hero-overall-pct').textContent = `${total ? Math.round((completed / total) * 100) : 0}%`;
+            document.getElementById('hero-total-xp').textContent = state.xp;
+            document.getElementById('hero-xp-level-text').textContent = `${xpMod} / 500 XP p/ próximo nível`;
+            document.getElementById('hero-xp-bar').style.width = `${(xpMod / 500) * 100}%`;
+
+            document.getElementById('stat-year').textContent = state.activeYear;
+            document.getElementById('stat-goals').textContent = `${doneGoals}/${yearGoals.length}`;
+            document.getElementById('stat-missions').textContent = state.missions.filter(m => m.completed).length;
+            document.getElementById('stat-diary').textContent = state.diary.length;
+            document.getElementById('stat-achievements').textContent = `${state.unlockedAchievements.length}/${ACHIEVEMENTS_DEF.length}`;
         }
-        function renderMissions() {
-            const q = document.getElementById('search-input').value.toLowerCase(), pillar = document.getElementById('pillar-filter').value, status = document.getElementById('status-filter').value;
-            const filtered = state.goals.filter(g => (!q || g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q)) && (pillar === 'all' || g.pillar === pillar) && (status === 'all' || g.status === status));
-            document.getElementById('missions-grid').innerHTML = filtered.map(g => {
-                const [xp, gold] = RANK_REWARDS[g.rank] || [100, 25], done = g.status === 'completed';
-                return `<div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 border ${done ? 'border-emerald-500/40' : 'border-slate-700/60'}"><div><div class="flex items-center justify-between gap-2 mb-2"><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-hero-gold">Rank ${g.rank} • +${xp} XP / +${gold} Ouro</span><button onclick="toggleFocus('${g.id}')" class="${g.focus ? 'text-amber-400' : 'text-slate-500'}"><i class="fa-solid fa-star"></i></button></div><h4 class="font-bold text-white ${done ? 'line-through text-slate-400' : ''}">${g.title}</h4><p class="text-xs text-slate-400 mt-1">${g.desc || ''}</p></div><div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800"><button onclick="cycleStatus('${g.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-hero-orange/20 text-orange-300'}">${done ? 'Concluída' : 'Concluir'}</button><div class="flex gap-2"><button onclick="openMissionModal('${g.id}')" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-pen"></i></button><button onclick="deleteMission('${g.id}')" class="text-slate-400 hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button></div></div></div>`;
-            }).join('') || '<p class="text-slate-400 text-sm col-span-full">Nenhuma missão encontrada.</p>';
+        // Efeitos 3D nos cards de metas + bordas Ouro / Prata / Bronze por dificuldade
+        function bindGoal3DEvents() {
+            document.querySelectorAll('.goal-card-3d').forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = (e.clientX - rect.left) / rect.width;
+                    const y = (e.clientY - rect.top) / rect.height;
+                    const rotY = (x - 0.5) * 10;
+                    const rotX = (0.5 - y) * 10;
+                    card.style.transform = `rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) translateY(-3px)`;
+                    card.style.setProperty('--shine-x', `${(x * 100).toFixed(0)}%`);
+                    card.style.setProperty('--shine-y', `${(y * 100).toFixed(0)}%`);
+                });
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'rotateX(0deg) rotateY(0deg) translateY(0px)';
+                });
+            });
         }
-        function cycleStatus(id) {
-            const g = state.goals.find(x => x.id === id); if (!g) return;
-            const [xp, gold] = RANK_REWARDS[g.rank] || [100, 25];
-            if (g.status !== 'completed') { g.status = 'completed'; state.xp += xp; state.gold += gold; beep(880, 0.16); burstConfetti(); toast(`Missão concluída! +${xp} XP e +${gold} Ouro`, 'border-hero-emerald'); }
-            else { g.status = 'pending'; state.xp = Math.max(0, state.xp - xp); toast('Missão reaberta.', 'border-slate-500'); }
-            saveState(); renderAll();
+
+        function renderGoals() {
+            const q = document.getElementById('goal-search').value.toLowerCase().trim();
+            const pillar = document.getElementById('goal-pillar-filter').value;
+            const status = document.getElementById('goal-status-filter').value;
+
+            const list = state.goals.filter(g =>
+                g.year === state.activeYear &&
+                (!onlyFavorites || g.favorite) &&
+                (pillar === 'all' || g.pillar === pillar) &&
+                (status === 'all' || g.status === status) &&
+                (!q || g.title.toLowerCase().includes(q) || (g.desc || '').toLowerCase().includes(q))
+            );
+
+            const grid = document.getElementById('goals-grid');
+            grid.innerHTML = list.map(g => {
+                const done = g.status === 'completed';
+                const pct = done ? 100 : getGoalProgress(g.id);
+                const xpBase = RANK_XP[g.rank] || 120;
+                const tierClass = g.rank === 'S' ? 'tier-gold' : (g.rank === 'A' || g.rank === 'B') ? 'tier-silver' : 'tier-bronze';
+                const tierLabel = g.rank === 'S' ? 'Ouro' : (g.rank === 'A' || g.rank === 'B') ? 'Prata' : 'Bronze';
+                const deadlineBadge = g.deadline
+                    ? `<span class="text-[10px] px-2 py-0.5 rounded bg-slate-900/90 text-slate-200"><i class="fa-regular fa-calendar mr-1"></i>${g.deadline}</span>`
+                    : `<span class="text-[10px] text-slate-400">Sem prazo</span>`;
+
+                return `
+                    <div class="goal-3d-wrap">
+                        <article onclick="openGoalDetailModal('${g.id}')" class="goal-card-3d glass-panel ${tierClass} rounded-2xl p-4 flex flex-col justify-between gap-3 border cursor-pointer h-full">
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950/70 text-amber-300">${tierLabel} • Rank ${g.rank}</span>
+                                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-900/80 text-slate-200">${PILLAR_LABELS[g.pillar]}</span>
+                                    </div>
+                                    <button onclick="event.stopPropagation(); toggleFavorite('${g.id}')" class="${g.favorite ? 'text-amber-400' : 'text-slate-500 hover:text-slate-300'}" title="Favoritar (Foco)">
+                                        <i class="fa-solid fa-star"></i>
+                                    </button>
+                                </div>
+                                <h4 class="font-bold text-base text-white ${done ? 'line-through text-slate-400' : ''}">${g.title}</h4>
+                                <p class="text-xs text-slate-300/80 line-clamp-2">${g.desc || ''}</p>
+                            </div>
+
+                            <div class="space-y-2 pt-2 border-t border-white/10">
+                                <div class="flex items-center justify-between">${deadlineBadge}<span class="text-[11px] font-bold text-white">${xpBase} XP • ${pct}%</span></div>
+                                <div class="w-full h-1.5 bg-slate-950/80 rounded-full overflow-hidden">
+                                    <div class="h-full accent-bg transition-all" style="width:${pct}%"></div>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                `;
+            }).join('') || '<div class="col-span-full glass-panel rounded-2xl p-8 text-center text-slate-400 text-sm">Nenhuma meta neste filtro/ano. Clique em <strong>Nova Meta</strong>.</div>';
+            bindGoal3DEvents();
         }
-        function toggleFocus(id) {
-            const g = state.goals.find(x => x.id === id); if (!g) return;
-            if (!g.focus && state.goals.filter(x => x.focus).length >= 3) return toast('Máximo de 3 metas em Foco.', 'border-rose-500');
-            g.focus = !g.focus; saveState(); renderAll();
+
+        function toggleFavorite(id) {
+            const g = state.goals.find(x => x.id === id);
+            if (!g) return;
+            g.favorite = !g.favorite;
+            saveState();
+            renderGoals();
         }
-        function openMissionModal(id = null) {
+
+        function openGoalModal(id = null) {
+            document.getElementById('goal-modal').classList.remove('hidden');
+            if (id) {
+                const g = state.goals.find(x => x.id === id);
+                document.getElementById('goal-modal-title').textContent = 'Editar Meta';
+                document.getElementById('goal-id').value = g.id;
+                document.getElementById('goal-title').value = g.title;
+                document.getElementById('goal-desc').value = g.desc || '';
+                document.getElementById('goal-pillar').value = g.pillar;
+                document.getElementById('goal-rank').value = g.rank;
+                document.getElementById('goal-year').value = g.year;
+                document.getElementById('goal-deadline').value = g.deadline || '';
+                document.getElementById('goal-favorite').checked = !!g.favorite;
+            } else {
+                document.getElementById('goal-modal-title').textContent = 'Nova Meta';
+                document.getElementById('goal-id').value = '';
+                document.getElementById('goal-title').value = '';
+                document.getElementById('goal-desc').value = '';
+                document.getElementById('goal-pillar').value = 'personal';
+                document.getElementById('goal-rank').value = 'B';
+                document.getElementById('goal-year').value = state.activeYear;
+                document.getElementById('goal-deadline').value = '';
+                document.getElementById('goal-favorite').checked = false;
+            }
+        }
+
+        function closeGoalModal() { document.getElementById('goal-modal').classList.add('hidden'); }
+
+        function saveGoal() {
+            const id = document.getElementById('goal-id').value;
+            const title = document.getElementById('goal-title').value.trim();
+            if (!title) return;
+            const year = Number(document.getElementById('goal-year').value) || state.activeYear;
+            if (!state.years.includes(year)) state.years.push(year);
+            state.years.sort((a, b) => a - b);
+
+            const payload = {
+                title,
+                desc: document.getElementById('goal-desc').value.trim(),
+                pillar: document.getElementById('goal-pillar').value,
+                rank: document.getElementById('goal-rank').value,
+                year,
+                deadline: document.getElementById('goal-deadline').value,
+                favorite: document.getElementById('goal-favorite').checked
+            };
+
+            if (id) {
+                Object.assign(state.goals.find(x => x.id === id), payload);
+            } else {
+                state.goals.unshift({ id: `goal_${Date.now()}`, status: 'pending', completedAt: null, timeline: [], ...payload });
+            }
+            renderYearSelect();
+            evaluateAchievements();
+            saveState();
+            closeGoalModal();
+            renderAll();
+            toast('Meta salva!');
+        }
+
+        function deleteGoal(id) {
+            state.goals = state.goals.filter(x => x.id !== id);
+            state.missions = state.missions.filter(m => m.goalId !== id);
+            saveState();
+            renderAll();
+        }
+
+        function completeGoal(id) {
+            const g = state.goals.find(x => x.id === id);
+            if (!g || g.status === 'completed') return;
+            const calc = calcDeadlineXP(RANK_XP[g.rank] || 120, g.deadline);
+            g.status = 'completed';
+            g.completedAt = new Date().toISOString();
+            if (calc.onTime) state.onTimeCompletions += 1;
+            state.xp += calc.xp;
+            g.timeline = g.timeline || [];
+            g.timeline.unshift({ date: new Date().toISOString().slice(0, 10), type: 'goal', text: `Meta concluída (${calc.label})` });
+            burstFireworks();
+            evaluateAchievements();
+            saveState();
+            renderAll();
+            toast(`Meta "${g.title}" (${calc.xp >= 0 ? '+' : ''}${calc.xp} XP)`, calc.xp >= 0 ? 'border-emerald-400' : 'border-rose-500', true);
+        }
+
+        function openGoalDetailModal(id) {
+            detailGoalId = id;
+            const g = state.goals.find(x => x.id === id);
+            if (!g) return;
+            const calc = calcDeadlineXP(RANK_XP[g.rank] || 120, g.deadline);
+            document.getElementById('detail-meta').textContent = `${PILLAR_LABELS[g.pillar]} • Rank ${g.rank} • ${g.year}`;
+            document.getElementById('detail-title').textContent = g.title;
+            document.getElementById('detail-desc').textContent = g.desc || '';
+            document.getElementById('detail-deadline-info').textContent = g.deadline
+                ? `Prazo: ${g.deadline} • Status atual: ${calc.label}`
+                : 'Sem prazo definido (XP base integral).';
+
+            const btn = document.getElementById('detail-complete-btn');
+            btn.textContent = g.status === 'completed' ? 'Meta Já Concluída' : 'Concluir Meta Agora';
+            btn.disabled = g.status === 'completed';
+            document.getElementById('detail-edit-btn').onclick = () => { closeGoalDetailModal(); openGoalModal(g.id); };
+            document.getElementById('detail-delete-btn').onclick = () => { closeGoalDetailModal(); deleteGoal(g.id); };
+            document.getElementById('detail-add-mission-btn').onclick = () => { closeGoalDetailModal(); openMissionModal(null, g.id); };
+
+            const linkedMissions = state.missions.filter(m => m.goalId === id);
+            document.getElementById('detail-missions').innerHTML = linkedMissions.map(m => `
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-bold text-white ${m.completed ? 'line-through text-slate-400' : ''}">${m.title}</p>
+                        ${m.evidenceNote ? `<p class="text-[11px] text-slate-400">${m.evidenceNote}</p>` : ''}
+                    </div>
+                    ${m.completed
+                        ? '<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Feita</span>'
+                        : `<button onclick="completeMission('${m.id}'); openGoalDetailModal('${id}');" class="px-2.5 py-1 rounded-lg accent-bg text-slate-950 text-[11px] font-bold">Concluir</button>`}
+                </div>
+            `).join('') || '<p class="text-xs text-slate-400">Nenhuma missão vinculada a esta meta.</p>';
+
+            const events = [];
+            state.missions.filter(m => m.goalId === id && m.completed).forEach(m => {
+                events.push({ date: (m.completedAt || '').slice(0, 10) || 'Etapa', label: `Missão: ${m.title}`, note: m.evidenceNote, photo: m.evidencePhoto });
+            });
+            state.diary.filter(d => d.goalId === id).forEach(d => {
+                events.push({ date: d.date, label: `Diário: ${d.title}`, note: d.content, photo: d.photos?.[0] });
+            });
+            (g.timeline || []).forEach(t => events.push({ date: t.date, label: t.text, note: '' }));
+
+            document.getElementById('detail-timeline').innerHTML = events.map(ev => `
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                    <span class="text-[10px] font-bold accent-text">${ev.date}</span>
+                    <p class="text-sm font-bold text-white">${ev.label}</p>
+                    ${ev.note ? `<p class="text-xs text-slate-400">${ev.note}</p>` : ''}
+                    ${ev.photo ? `<img src="${ev.photo}" class="w-28 h-20 object-cover rounded-lg border border-slate-700">` : ''}
+                </div>
+            `).join('') || '<p class="text-xs text-slate-400">Nenhum evento registrado ainda. Conclua missões ou vincule entradas do diário a esta meta.</p>';
+
+            document.getElementById('goal-detail-modal').classList.remove('hidden');
+        }
+
+        function closeGoalDetailModal() { document.getElementById('goal-detail-modal').classList.add('hidden'); }
+        function completeGoalFromDetail() { if (detailGoalId) { completeGoal(detailGoalId); openGoalDetailModal(detailGoalId); } }
+
+        // MISSÕES
+        function populateMissionGoalSelects() {
+            const filterSel = document.getElementById('mission-goal-filter');
+            const modalSel = document.getElementById('mission-goal-id');
+            const opts = state.goals.map(g => `<option value="${g.id}">${g.year} • ${g.title}</option>`).join('');
+            filterSel.innerHTML = '<option value="all">Todas as Metas</option>' + opts;
+            modalSel.innerHTML = opts || '<option value="">Cadastre uma meta primeiro</option>';
+        }
+
+        function openMissionModal(id = null, presetGoalId = null) {
+            populateMissionGoalSelects();
+            draftMissionPhoto = '';
+            document.getElementById('mission-photo-status').textContent = 'Nenhuma foto';
             document.getElementById('mission-modal').classList.remove('hidden');
-            if (id) { const g = state.goals.find(x => x.id === id); document.getElementById('mission-modal-title').textContent = 'Editar Missão'; document.getElementById('mission-id').value = g.id; document.getElementById('mission-title').value = g.title; document.getElementById('mission-desc').value = g.desc; document.getElementById('mission-pillar').value = g.pillar; document.getElementById('mission-rank').value = g.rank; }
-            else { document.getElementById('mission-modal-title').textContent = 'Nova Missão'; document.getElementById('mission-id').value = ''; document.getElementById('mission-title').value = ''; document.getElementById('mission-desc').value = ''; }
+            if (id) {
+                const m = state.missions.find(x => x.id === id);
+                document.getElementById('mission-modal-title').textContent = 'Editar Missão';
+                document.getElementById('mission-id').value = m.id;
+                document.getElementById('mission-goal-id').value = m.goalId;
+                document.getElementById('mission-title').value = m.title;
+                document.getElementById('mission-rank').value = m.rank;
+                document.getElementById('mission-deadline').value = m.deadline || '';
+                document.getElementById('mission-evidence-note').value = m.evidenceNote || '';
+                draftMissionPhoto = m.evidencePhoto || '';
+            } else {
+                document.getElementById('mission-modal-title').textContent = 'Nova Missão / Etapa';
+                document.getElementById('mission-id').value = '';
+                if (presetGoalId) document.getElementById('mission-goal-id').value = presetGoalId;
+                document.getElementById('mission-title').value = '';
+                document.getElementById('mission-deadline').value = '';
+                document.getElementById('mission-evidence-note').value = '';
+            }
         }
+
         function closeMissionModal() { document.getElementById('mission-modal').classList.add('hidden'); }
-        function saveMission() {
-            const id = document.getElementById('mission-id').value, title = document.getElementById('mission-title').value.trim(); if (!title) return;
-            const payload = { title, desc: document.getElementById('mission-desc').value.trim(), pillar: document.getElementById('mission-pillar').value, rank: document.getElementById('mission-rank').value };
-            if (id) Object.assign(state.goals.find(x => x.id === id), payload);
-            else state.goals.unshift({ id: `g_${Date.now()}`, status: 'pending', focus: false, ...payload });
-            saveState(); closeMissionModal(); renderAll(); toast('Missão salva!');
-        }
-        function deleteMission(id) { state.goals = state.goals.filter(x => x.id !== id); saveState(); renderAll(); }
-        function applyDiaryTheme() { document.getElementById('diary-page-preview').className = `${document.getElementById('diary-theme').value} rounded-2xl p-4 space-y-3`; }
-        function handleDiaryPhoto(e) {
-            const file = e.target.files?.[0]; if (!file) return;
+
+        function compressImage(file, cb) {
             const reader = new FileReader();
-            reader.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const s = Math.min(1, 720 / img.width); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); draftPhotos.push(c.toDataURL('image/jpeg', 0.72)); renderDraftPhotos(); }; img.src = reader.result; };
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    const s = Math.min(1, 720 / img.width);
+                    c.width = img.width * s;
+                    c.height = img.height * s;
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    cb(c.toDataURL('image/jpeg', 0.72));
+                };
+                img.src = reader.result;
+            };
             reader.readAsDataURL(file);
         }
-        function renderDraftPhotos() { document.getElementById('diary-draft-photos').innerHTML = draftPhotos.map((src, i) => `<div class="polaroid-card w-24" style="transform:rotate(${i % 2 ? '-2deg' : '2deg'})"><img src="${src}" class="w-full h-20 object-cover rounded-sm"></div>`).join(''); }
+
+        function handleMissionPhoto(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            compressImage(file, dataUrl => {
+                draftMissionPhoto = dataUrl;
+                document.getElementById('mission-photo-status').textContent = 'Foto anexada';
+            });
+        }
+
+        function saveMission() {
+            const id = document.getElementById('mission-id').value;
+            const goalId = document.getElementById('mission-goal-id').value;
+            const title = document.getElementById('mission-title').value.trim();
+            if (!goalId || !title) return;
+            const goal = state.goals.find(g => g.id === goalId);
+            const payload = {
+                goalId,
+                title,
+                rank: document.getElementById('mission-rank').value,
+                year: goal ? goal.year : state.activeYear,
+                deadline: document.getElementById('mission-deadline').value,
+                evidenceNote: document.getElementById('mission-evidence-note').value.trim(),
+                evidencePhoto: draftMissionPhoto
+            };
+            if (id) Object.assign(state.missions.find(x => x.id === id), payload);
+            else state.missions.unshift({ id: `mis_${Date.now()}`, completed: false, completedAt: null, ...payload });
+            saveState();
+            closeMissionModal();
+            renderAll();
+            toast('Missão salva!');
+        }
+
+        function completeMission(id) {
+            const m = state.missions.find(x => x.id === id);
+            if (!m || m.completed) return;
+            const calc = calcDeadlineXP(MISSION_XP[m.rank] || 80, m.deadline);
+            m.completed = true;
+            m.completedAt = new Date().toISOString();
+            if (calc.onTime) state.onTimeCompletions += 1;
+            state.xp += calc.xp;
+            const g = state.goals.find(x => x.id === m.goalId);
+            if (g && g.status === 'pending') g.status = 'in_progress';
+            evaluateAchievements();
+            saveState();
+            renderAll();
+            toast(`Missão concluída! ${calc.xp >= 0 ? '+' : ''}${calc.xp} XP`, calc.xp >= 0 ? 'border-emerald-400' : 'border-rose-500');
+        }
+
+        function deleteMission(id) {
+            state.missions = state.missions.filter(x => x.id !== id);
+            saveState();
+            renderAll();
+        }
+
+        function renderMissions() {
+            populateMissionGoalSelects();
+            const filterGoal = document.getElementById('mission-goal-filter').value;
+            const list = state.missions.filter(m => filterGoal === 'all' || m.goalId === filterGoal);
+            document.getElementById('missions-list').innerHTML = list.map(m => {
+                const g = state.goals.find(x => x.id === m.goalId);
+                return `
+                    <article class="glass-panel rounded-2xl p-4 space-y-2.5 border ${m.completed ? 'border-emerald-500/40' : 'border-slate-700/70'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded accent-soft accent-text">Meta: ${g ? g.title : 'Avulsa'}</span>
+                            <span class="text-[10px] text-slate-400">${m.deadline || 'Sem prazo'}</span>
+                        </div>
+                        <h4 class="font-bold text-white ${m.completed ? 'line-through text-slate-400' : ''}">${m.title}</h4>
+                        ${m.evidenceNote ? `<p class="text-xs text-slate-300 bg-slate-900/80 p-2 rounded-lg"><i class="fa-solid fa-note-sticky mr-1 accent-text"></i>${m.evidenceNote}</p>` : ''}
+                        ${m.evidencePhoto ? `<div class="polaroid-card w-28"><img src="${m.evidencePhoto}" class="w-full h-20 object-cover"></div>` : ''}
+                        <div class="flex justify-between items-center pt-2 border-t border-slate-800">
+                            <div class="flex gap-2">
+                                <button onclick="openMissionModal('${m.id}')" class="text-xs text-slate-400 hover:text-white"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="deleteMission('${m.id}')" class="text-xs text-rose-400"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                            <button onclick="completeMission('${m.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${m.completed ? 'bg-emerald-500/20 text-emerald-300' : 'accent-bg text-slate-950'}">
+                                ${m.completed ? 'Evidência Registrada' : 'Concluir com Evidência'}
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('') || '<div class="col-span-full glass-panel rounded-2xl p-8 text-center text-slate-400 text-sm">Nenhuma missão cadastrada. Clique em <strong>Nova Missão</strong>.</div>';
+        }
+
+        function renderPresetSwatches() {
+            const current = document.getElementById('diary-tag-color').value;
+            document.getElementById('diary-preset-swatches').innerHTML = TAG_SWATCHES.map(c => `
+                <button type="button" onclick="document.getElementById('diary-tag-color').value='${c}'; renderPresetSwatches();"
+                    class="w-5 h-5 rounded-full border ${current.toLowerCase() === c ? 'border-white scale-110' : 'border-transparent opacity-80'}"
+                    style="background:${c}"></button>
+            `).join('');
+        }
+
+        function openDiaryModal(id = null) {
+            draftDiaryPhotos = [];
+            const sel = document.getElementById('diary-goal-link');
+            sel.innerHTML = '<option value="">Vincular a Meta (marco automático)</option>' +
+                state.goals.map(g => `<option value="${g.id}">${g.year} • ${g.title}</option>`).join('');
+            const cSel = document.getElementById('diary-challenge-link');
+            if (cSel) {
+                cSel.innerHTML = '<option value="">Concluir Desafio no Hall (opcional)</option>' +
+                    SIXTY_CHALLENGES.map(c => `<option value="${c.id}">[${c.level}] ${c.title}</option>`).join('');
+            }
+            document.getElementById('diary-modal').classList.remove('hidden');
+            if (id) {
+                const d = state.diary.find(x => x.id === id);
+                document.getElementById('diary-id').value = d.id;
+                document.getElementById('diary-theme-select').value = d.theme || 'theme-pautado';
+                document.getElementById('diary-date-input').value = d.date;
+                document.getElementById('diary-goal-link').value = d.goalId || '';
+                document.getElementById('diary-title-input').value = d.title;
+                document.getElementById('diary-tag-name').value = d.tag || '';
+                document.getElementById('diary-tag-color').value = d.tagColor || '#10b981';
+                document.getElementById('diary-content-input').value = d.content;
+                draftDiaryPhotos = [...(d.photos || [])];
+            } else {
+                document.getElementById('diary-id').value = '';
+                document.getElementById('diary-date-input').value = new Date().toISOString().slice(0, 10);
+                document.getElementById('diary-title-input').value = '';
+                document.getElementById('diary-tag-name').value = '';
+                document.getElementById('diary-content-input').value = '';
+                document.getElementById('diary-goal-link').value = '';
+            }
+            updateDiaryEditorTheme();
+            renderPresetSwatches();
+            renderDiaryPhotoPreview();
+        }
+
+        function closeDiaryModal() { document.getElementById('diary-modal').classList.add('hidden'); }
+        function updateDiaryEditorTheme() {
+            document.getElementById('diary-editor-surface').className = `${document.getElementById('diary-theme-select').value} rounded-2xl p-4`;
+        }
+
+        function handleDiaryPhoto(e) {
+            Array.from(e.target.files || []).forEach(file => {
+                compressImage(file, url => { draftDiaryPhotos.push(url); renderDiaryPhotoPreview(); });
+            });
+        }
+
+        function renderDiaryPhotoPreview() {
+            document.getElementById('diary-photo-preview').innerHTML = draftDiaryPhotos.map((src, i) => `
+                <div class="polaroid-card w-24 relative" style="transform:rotate(${i % 2 ? '-2deg' : '2deg'})">
+                    <img src="${src}" class="w-full h-20 object-cover">
+                    <button onclick="draftDiaryPhotos.splice(${i},1);renderDiaryPhotoPreview();" class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px]">×</button>
+                </div>
+            `).join('');
+        }
+
         function saveDiaryEntry() {
-            const title = document.getElementById('diary-title').value.trim() || 'Registro do Dia', content = document.getElementById('diary-content').value.trim();
-            if (!content && !draftPhotos.length) return;
-            state.diary.unshift({ id: `d_${Date.now()}`, date: new Date().toLocaleDateString('pt-BR'), theme: document.getElementById('diary-theme').value, tag: document.getElementById('diary-tag-input').value.trim(), tagColor: document.getElementById('diary-tag-color').value, title, content, photos: [...draftPhotos] });
-            state.xp += 30; state.gold += 10; draftPhotos = []; document.getElementById('diary-title').value = ''; document.getElementById('diary-content').value = ''; renderDraftPhotos(); saveState(); renderAll(); toast('Página salva! +30 XP / +10 Ouro', 'border-hero-emerald');
+            const id = document.getElementById('diary-id').value;
+            const challengeId = document.getElementById('diary-challenge-link')?.value || '';
+            const payload = {
+                date: document.getElementById('diary-date-input').value || new Date().toISOString().slice(0, 10),
+                theme: document.getElementById('diary-theme-select').value,
+                goalId: document.getElementById('diary-goal-link').value,
+                challengeId,
+                title: document.getElementById('diary-title-input').value.trim() || 'Registro do Diário',
+                tag: document.getElementById('diary-tag-name').value.trim(),
+                tagColor: document.getElementById('diary-tag-color').value,
+                content: document.getElementById('diary-content-input').value.trim(),
+                photos: [...draftDiaryPhotos]
+            };
+            if (!payload.content && !payload.photos.length) return;
+
+            if (id) {
+                const idx = state.diary.findIndex(x => x.id === id);
+                if (idx >= 0) state.diary[idx] = { ...state.diary[idx], ...payload };
+                toast('Página do diário atualizada!', 'border-sky-400');
+            } else {
+                state.diary.unshift({ id: `dia_${Date.now()}`, ...payload });
+                state.xp += 30;
+                if (payload.goalId) {
+                    const g = state.goals.find(x => x.id === payload.goalId);
+                    if (g && g.status === 'pending') g.status = 'in_progress';
+                    toast('Entrada vinculada à linha do tempo da meta! (+30 XP)', 'border-emerald-400', true);
+                } else {
+                    toast('Página salva no Diário! (+30 XP)', 'border-emerald-400');
+                }
+            }
+
+            if (challengeId) {
+                state.completedChallenges = state.completedChallenges || [];
+                if (!state.completedChallenges.includes(challengeId)) {
+                    state.completedChallenges.push(challengeId);
+                    state.xp += 60;
+                    const ch = SIXTY_CHALLENGES.find(c => c.id === challengeId);
+                    burstFireworks();
+                    toast(`Desafio "${ch ? ch.title : ''}" entrou no Hall! (+60 XP)`, 'border-amber-400', true);
+                }
+            }
+            evaluateAchievements();
+            saveState();
+            closeDiaryModal();
+            renderAll();
         }
+
+        function clearDiaryDateFilter() { document.getElementById('diaro-date-filter').value = ''; renderDiary(); }
+
+        function deleteDiaryEntry(id) {
+            state.diary = state.diary.filter(x => x.id !== id);
+            saveState();
+            renderAll();
+        }
+
         function renderDiary() {
-            document.getElementById('diary-stats').textContent = `${state.diary.length} registro(s)`;
-            document.getElementById('diary-entries').innerHTML = state.diary.map(d => `<article class="${d.theme} rounded-2xl p-4 space-y-2"><div class="flex items-center justify-between text-xs opacity-80"><span>${d.date}</span>${d.tag ? `<span class="px-2 py-0.5 rounded-full text-white font-semibold" style="background:${d.tagColor}">${d.tag}</span>` : ''}</div><h4 class="font-bold text-base">${d.title}</h4><p class="text-sm whitespace-pre-line">${d.content}</p><div class="flex flex-wrap gap-2 pt-2">${(d.photos || []).map(src => `<div class="polaroid-card w-28"><img src="${src}" class="w-full h-24 object-cover"></div>`).join('')}</div></article>`).join('');
+            const today = new Date().toISOString().slice(0, 10);
+            document.getElementById('diaro-total-count').textContent = state.diary.length;
+            document.getElementById('diaro-today-count').textContent = state.diary.filter(d => d.date === today).length;
+
+            const tags = [...new Set(state.diary.map(d => d.tag).filter(Boolean))];
+            document.getElementById('diaro-tag-filters').innerHTML =
+                `<button onclick="diaryTagFilter='all';renderDiary()" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${diaryTagFilter === 'all' ? 'accent-bg text-slate-950' : 'bg-slate-900 text-slate-400'}">Todas</button>` +
+                tags.map(t => `<button onclick="diaryTagFilter='${t}';renderDiary()" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${diaryTagFilter === t ? 'accent-bg text-slate-950' : 'bg-slate-900 border border-slate-700 text-white'}">${t}</button>`).join('');
+
+            const q = (document.getElementById('diaro-search').value || '').toLowerCase().trim();
+            const dateFilter = document.getElementById('diaro-date-filter').value;
+            const list = state.diary.filter(d =>
+                (!q || d.title.toLowerCase().includes(q) || (d.content || '').toLowerCase().includes(q)) &&
+                (!dateFilter || d.date === dateFilter) &&
+                (diaryTagFilter === 'all' || d.tag === diaryTagFilter)
+            );
+
+            document.getElementById('diaro-entries-list').innerHTML = list.map(d => {
+                const g = d.goalId ? state.goals.find(x => x.id === d.goalId) : null;
+                return `
+                    <article class="${d.theme || 'theme-pautado'} rounded-2xl p-4 space-y-2 shadow-lg">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs opacity-80">
+                            <span class="font-bold"><i class="fa-regular fa-calendar mr-1"></i>${d.date}</span>
+                            <div class="flex items-center gap-1.5">
+                                ${d.tag ? `<span class="px-2 py-0.5 rounded-full text-white text-[10px] font-bold" style="background:${d.tagColor || '#10b981'}">${d.tag}</span>` : ''}
+                                <button onclick="openDiaryModal('${d.id}')" class="px-2 py-0.5 rounded bg-black/15 hover:bg-black/25 text-[10px] font-bold"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="deleteDiaryEntry('${d.id}')" class="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-500 text-[10px] font-bold"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <h4 class="font-bold text-base">${d.title}</h4>
+                        ${g ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-black/15"><i class="fa-solid fa-link mr-1"></i>Meta: ${g.title}</span>` : ''}
+                        <p class="text-sm whitespace-pre-wrap">${d.content || ''}</p>
+                        ${d.photos && d.photos.length ? `<div class="flex flex-wrap gap-2 pt-1">${d.photos.map(src => `<div class="polaroid-card w-24"><img src="${src}" class="w-full h-20 object-cover"></div>`).join('')}</div>` : ''}
+                    </article>
+                `;
+            }).join('') || '<div class="glass-panel rounded-2xl p-8 text-center text-slate-400 text-sm">Nenhuma entrada encontrada. Clique em <strong>Novo</strong> para escrever no diário.</div>';
         }
-        function renderFocus() { document.getElementById('focus-grid').innerHTML = state.goals.filter(g => g.focus).map(g => `<div class="glass-panel rounded-2xl p-4 border border-hero-orange/40"><span class="text-[11px] text-hero-orange font-bold uppercase">Foco Ativo • Rank ${g.rank}</span><h4 class="font-bold text-white mt-1">${g.title}</h4><p class="text-xs text-slate-400 mt-1">${g.desc || ''}</p></div>`).join('') || '<p class="text-slate-400 text-sm col-span-full">Nenhuma meta em foco.</p>'; }
-        function renderShop() { document.getElementById('shop-grid').innerHTML = SHOP_ITEMS.map(item => `<div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3"><div><i class="fa-solid ${item.icon} text-2xl text-hero-gold"></i><h4 class="font-bold text-white mt-2">${item.name}</h4></div><button onclick="buyItem('${item.id}')" class="bg-hero-gold text-slate-950 font-bold py-2 rounded-xl text-xs">Resgatar • ${item.cost} Ouro</button></div>`).join(''); }
-        function buyItem(id) { const item = SHOP_ITEMS.find(x => x.id === id); if (state.gold < item.cost) return toast('Ouro insuficiente.', 'border-rose-500'); state.gold -= item.cost; state.purchases.push({ id, date: new Date().toISOString() }); saveState(); renderAll(); toast(`Recompensa resgatada: ${item.name}`, 'border-amber-400'); }
-        function renderBadges() {
-            const completed = state.goals.filter(g => g.status === 'completed').length;
-            const badges = [{ name: 'Primeiro Passo', ok: completed >= 1, icon: 'fa-flag' }, { name: 'Cronista 2027', ok: state.diary.length >= 1, icon: 'fa-feather' }, { name: 'Veterano', ok: completed >= 5, icon: 'fa-shield' }, { name: 'Lenda', ok: state.xp >= 1500, icon: 'fa-crown' }];
-            document.getElementById('badges-grid').innerHTML = badges.map(b => `<div class="glass-panel rounded-2xl p-4 text-center ${b.ok ? 'border-amber-400/60' : 'opacity-45'}"><i class="fa-solid ${b.icon} text-2xl ${b.ok ? 'text-hero-gold' : 'text-slate-500'}"></i><p class="font-bold text-sm text-white mt-2">${b.name}</p></div>`).join('');
+
+        // Conquistas separadas em Hall dos Emblemas e Hall dos Desafios
+        function switchAchievementsHall(hall) {
+            currentHallTab = hall;
+            const isEmblems = hall === 'emblems';
+            document.getElementById('section-hall-emblems').classList.toggle('hidden', !isEmblems);
+            document.getElementById('section-hall-challenges').classList.toggle('hidden', isEmblems);
+            document.getElementById('hall-tab-emblems').className = `px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${isEmblems ? 'accent-bg text-slate-950' : 'bg-slate-900 text-slate-300 border border-slate-700'}`;
+            document.getElementById('hall-tab-challenges').className = `px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${!isEmblems ? 'accent-bg text-slate-950' : 'bg-slate-900 text-slate-300 border border-slate-700'}`;
         }
-        function editHeroName() { const next = prompt('Nome do Herói:', state.name); if (next && next.trim()) { state.name = next.trim(); saveState(); renderHeader(); } }
-        function toggleSound() { soundEnabled = !soundEnabled; document.getElementById('sound-toggle-btn').innerHTML = soundEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark text-slate-500"></i>'; }
-        function openSettingsModal() { document.getElementById('settings-modal').classList.remove('hidden'); }
-        function exportBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'hero-goals-2027-backup.json'; a.click(); }
-        function importBackup(e) { const file = e.target.files?.[0]; if (!file) return; const r = new FileReader(); r.onload = () => { state = JSON.parse(r.result); saveState(); renderAll(); toast('Backup restaurado!'); }; r.readAsText(file); }
-        function resetZeroHero() { if (!confirm('Apagar tudo e começar do zero?')) return; state = { name: 'Novo Herói', xp: 0, gold: 0, streak: 1, goals: [], diary: [], purchases: [] }; saveState(); renderAll(); document.getElementById('settings-modal').classList.add('hidden'); }
-        if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
-        function renderAll() { renderHeader(); renderMissions(); renderFocus(); renderDiary(); renderShop(); renderBadges(); }
-        switchTab('missions');
+
+        function setAchFilter(mode) {
+            achFilter = mode;
+            document.getElementById('ach-filter-all').className = `px-3 py-1.5 rounded-xl text-xs font-bold ${mode === 'all' ? 'accent-bg text-slate-950' : 'bg-slate-900 text-slate-300 border border-slate-700'}`;
+            document.getElementById('ach-filter-unlocked').className = `px-3 py-1.5 rounded-xl text-xs font-bold ${mode === 'unlocked' ? 'accent-bg text-slate-950' : 'bg-slate-900 text-slate-300 border border-slate-700'}`;
+            renderAchievements();
+        }
+
+        function renderMonthlyChallenges() {
+            const nowMonth = new Date().getMonth(); // 0..11
+            const startIdx = nowMonth * 5;
+            const picked = SIXTY_CHALLENGES.slice(startIdx, startIdx + 5);
+            const doneList = state.completedChallenges || [];
+            document.getElementById('monthly-engagement-label').textContent = `Mês ${nowMonth + 1}/12 • 5 desafios rotativos garantem que todos os 60 apareçam ao longo do ano.`;
+            const hallCounter = document.getElementById('challenge-hall-counter');
+            if (hallCounter) hallCounter.textContent = `Hall: ${doneList.length}/60`;
+
+            document.getElementById('monthly-challenges-grid').innerHTML = picked.map(c => {
+                const done = doneList.includes(c.id);
+                return `
+                    <div class="bg-slate-900/90 border ${done ? 'border-emerald-500/60' : 'border-slate-800'} rounded-xl p-3 space-y-1.5 flex flex-col justify-between">
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">${c.level}</span>
+                                <i class="fa-solid ${done ? 'fa-circle-check text-emerald-400' : 'fa-seedling text-slate-500'} text-xs"></i>
+                            </div>
+                            <h5 class="font-bold text-sm text-white">${c.title}</h5>
+                            <p class="text-[11px] text-slate-400">${c.desc}</p>
+                        </div>
+                        <button onclick="openDiaryModal(); document.getElementById('diary-challenge-link').value='${c.id}'; document.getElementById('diary-title-input').value='Desafio: ${c.title}';" class="mt-2 w-full py-1.5 rounded-lg text-[10px] font-bold ${done ? 'bg-emerald-500/20 text-emerald-300' : 'accent-bg text-slate-950'}">
+                            ${done ? 'Concluído no Hall' : 'Registrar no Diário'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const hallEl = document.getElementById('challenge-hall-grid');
+            if (hallEl) {
+                hallEl.innerHTML = SIXTY_CHALLENGES.map(c => {
+                    const done = doneList.includes(c.id);
+                    return `
+                        <article class="bg-slate-900/85 border ${done ? 'border-amber-400/50' : 'border-slate-800 opacity-70'} rounded-xl p-3 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-white">${c.title}</span>
+                                <i class="fa-solid ${done ? 'fa-medal text-amber-400' : 'fa-lock text-slate-500'} text-xs"></i>
+                            </div>
+                            <p class="text-[11px] text-slate-300"><strong>Como fazer:</strong> ${c.desc}</p>
+                            ${done
+                                ? `<p class="text-[11px] text-amber-200/90 italic"><strong>Por que conquistou:</strong> ${c.why}</p>`
+                                : `<p class="text-[10px] text-slate-500">Bloqueado até registrar no Diário</p>`}
+                        </article>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderAchievements() {
+            switchAchievementsHall(currentHallTab);
+            renderMonthlyChallenges();
+
+            // Vitrine de Emblemas Desbloqueados
+            const unlockedDefs = ACHIEVEMENTS_DEF.filter(a => state.unlockedAchievements.includes(a.id));
+            const showcase = document.getElementById('emblems-showcase');
+            if (showcase) {
+                showcase.innerHTML = unlockedDefs.map(a => `
+                    <div title="${a.title} — ${a.why}" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-400/15 border border-amber-400/50 text-amber-200 text-xs font-bold">
+                        <i class="fa-solid ${a.icon} text-amber-300"></i> ${a.title}
+                    </div>
+                `).join('') || '<p class="text-xs text-slate-400">Conclua conquistas abaixo para exibir seus emblemas aqui.</p>';
+            }
+
+            const list = ACHIEVEMENTS_DEF.filter(a => achFilter === 'all' || state.unlockedAchievements.includes(a.id));
+            document.getElementById('achievements-grid').innerHTML = list.map(a => {
+                const unlocked = state.unlockedAchievements.includes(a.id);
+                return `
+                    <article class="glass-panel rounded-2xl p-4 border ${unlocked ? 'border-amber-400/70 shadow-lg shadow-amber-500/10' : 'border-slate-800 opacity-80'} space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div class="w-11 h-11 rounded-xl ${unlocked ? 'bg-amber-400/20 text-amber-300' : 'bg-slate-900 text-slate-500'} flex items-center justify-center text-xl">
+                                <i class="fa-solid ${unlocked ? a.icon : 'fa-lock'}"></i>
+                            </div>
+                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${unlocked ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-900 text-slate-400'}">
+                                ${unlocked ? 'Emblema Liberado' : `+${a.xp} XP`}
+                            </span>
+                        </div>
+                        <h4 class="font-display font-bold text-lg text-white">${a.title}</h4>
+                        <p class="text-xs text-slate-200"><strong>Como conquistar:</strong> ${a.how}</p>
+                        ${unlocked
+                            ? `<p class="text-xs text-amber-200/90 italic"><strong>Por que conquistou:</strong> ${a.why}</p>`
+                            : `<p class="text-xs text-slate-500 flex items-center gap-1.5"><i class="fa-solid fa-lock text-[10px]"></i> Por que conquistou: bloqueado até desbloquear</p>`}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // LINHA DO TEMPO MULTIANO
+        function renderTimeline() {
+            const years = [...new Set([...state.years, ...state.goals.map(g => g.year)])].sort((a, b) => b - a);
+            document.getElementById('timeline-year-chips').innerHTML =
+                `<button onclick="timelineYearFilter='all';renderTimeline()" class="px-3 py-1 rounded-full text-xs font-bold ${timelineYearFilter === 'all' ? 'accent-bg text-slate-950' : 'bg-slate-900 text-slate-400'}">Todos</button>` +
+                years.map(y => `<button onclick="timelineYearFilter=${y};renderTimeline()" class="px-3 py-1 rounded-full text-xs font-bold ${timelineYearFilter === y ? 'accent-bg text-slate-950' : 'bg-slate-900 text-slate-400'}">${y}</button>`).join('');
+
+            const items = [];
+            state.goals.filter(g => g.status === 'completed').forEach(g => items.push({ year: g.year, date: (g.completedAt || '').slice(0, 10) || `${g.year}`, type: 'Meta Conquistada', title: g.title, desc: PILLAR_LABELS[g.pillar] }));
+            state.missions.filter(m => m.completed).forEach(m => {
+                const g = state.goals.find(x => x.id === m.goalId);
+                items.push({ year: m.year || (g ? g.year : 2027), date: (m.completedAt || '').slice(0, 10) || '', type: 'Missão Evidenciada', title: m.title, desc: m.evidenceNote || (g ? `Meta: ${g.title}` : ''), photo: m.evidencePhoto });
+            });
+            state.diary.filter(d => d.goalId).forEach(d => {
+                const g = state.goals.find(x => x.id === d.goalId);
+                items.push({ year: Number((d.date || '2027').slice(0, 4)), date: d.date, type: 'Marco do Diário', title: d.title, desc: g ? `Vinculado a: ${g.title}` : '', photo: d.photos?.[0] });
+            });
+
+            const filtered = items.filter(i => timelineYearFilter === 'all' || i.year === timelineYearFilter).sort((a, b) => b.date.localeCompare(a.date));
+
+            document.getElementById('timeline-content').innerHTML = filtered.map(ev => `
+                <div class="glass-panel rounded-2xl p-4 border-l-4 accent-border flex flex-col sm:flex-row gap-4">
+                    <div class="sm:w-32 shrink-0">
+                        <span class="text-xs font-bold accent-text">${ev.date || ev.year}</span>
+                        <span class="block text-[10px] uppercase text-slate-400">${ev.type}</span>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-white">${ev.title}</h4>
+                        ${ev.desc ? `<p class="text-xs text-slate-400 mt-0.5">${ev.desc}</p>` : ''}
+                    </div>
+                    ${ev.photo ? `<img src="${ev.photo}" class="w-24 h-16 object-cover rounded-lg border border-slate-700">` : ''}
+                </div>
+            `).join('') || '<div class="glass-panel rounded-2xl p-8 text-center text-slate-400 text-sm">Nenhum marco registrado ainda na linha do tempo.</div>';
+        }
+
+        // AJUSTES & BACKUP
+        function editHeroName() {
+            const n = prompt('Nome do Herói:', state.name);
+            if (n && n.trim()) { state.name = n.trim(); saveState(); renderHeader(); }
+        }
+        function openSettingsModal() {
+            document.getElementById('setting-negative-xp').checked = !!state.negativeXP;
+            const yrLabel = document.getElementById('settings-current-year-label');
+            if (yrLabel) yrLabel.textContent = state.activeYear;
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function toggleNegativeXP(checked) {
+            state.negativeXP = !!checked;
+            saveState();
+            toast(checked ? 'Penalidade de XP negativa ativada.' : 'Penalidade reduzida para XP menor.', 'border-sky-400');
+        }
+
+        function exportBackup() {
+            state.exportedBackup = true;
+            evaluateAchievements();
+            saveState();
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `hero-goals-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            toast('Backup JSON exportado!', 'border-emerald-400', true);
+        }
+
+        function importBackup(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(reader.result);
+                    state = { ...defaultState(), ...parsed };
+                    saveState();
+                    closeSettingsModal();
+                    initUI();
+                    toast('Backup restaurado com sucesso!', 'border-emerald-400', true);
+                } catch (_) {
+                    toast('Arquivo JSON inválido.', 'border-rose-500');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function openWipeConfirmModal() {
+            document.getElementById('wipe-confirm-modal').classList.remove('hidden');
+        }
+
+        function closeWipeConfirmModal() {
+            document.getElementById('wipe-confirm-modal').classList.add('hidden');
+        }
+
+        function confirmWipeAllData() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem('HERO_GOALS_MULTIANO_V2');
+            } catch (_) {}
+            state = defaultState();
+            onlyFavorites = false;
+            achFilter = 'all';
+            diaryTagFilter = 'all';
+            timelineYearFilter = 'all';
+            saveState();
+            closeWipeConfirmModal();
+            closeSettingsModal();
+            initUI();
+            toast('Todos os dados foram zerados! Pronto para cadastrar do zero.', 'border-rose-400', true);
+        }
+
+        function renderAll() {
+            renderHeader();
+            if (currentTab === 'goals') renderGoals();
+            if (currentTab === 'missions') renderMissions();
+            if (currentTab === 'diary') renderDiary();
+            if (currentTab === 'achievements') renderAchievements();
+            if (currentTab === 'timeline') renderTimeline();
+        }
+
+        function initUI() {
+            renderYearSelect();
+            setThemeAccent(state.accent || 'orange');
+            renderNotifications();
+            checkRetroReminders();
+            evaluateAchievements();
+            switchTab(currentTab);
+        }
+
+        // Registro do Service Worker para funcionamento PWA no GitHub Pages
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', initUI);
     </script>
 </body>
 </html>
