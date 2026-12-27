@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Hero Goals">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <title>HERO GOALS 2027 — Painel Tático de Metas</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Rajdhani', 'sans-serif'] },
+                    colors: {
+                        hero: {
+                            navy: '#002d62', dark: '#0b1120', slate: '#0f172a', card: '#1e293b',
+                            orange: '#f97316', emerald: '#10b981', gold: '#f59e0b', purple: '#8b5cf6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0b1120; color: #f8fafc;
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(0, 45, 98, 0.45) 0%, transparent 45%),
+                radial-gradient(circle at 85% 90%, rgba(249, 115, 22, 0.12) 0%, transparent 40%);
+            min-height: 100vh; -webkit-tap-highlight-color: transparent;
+        }
+        .glass-panel { background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.14); }
+        #fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+        .pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+        .theme-pautado { background-color: #fdfbf7; background-image: linear-gradient(90deg, transparent 36px, rgba(220, 38, 38, 0.35) 36px, rgba(220, 38, 38, 0.35) 38px, transparent 38px), repeating-linear-gradient(transparent, transparent 27px, rgba(59, 130, 246, 0.28) 27px, rgba(59, 130, 246, 0.28) 28px); color: #1e293b; border: 1px solid #e2e8f0; line-height: 28px; }
+        .theme-pergaminho { background-color: #f4ebd0; background-image: radial-gradient(circle at 20% 20%, rgba(180, 140, 80, 0.16) 0%, transparent 60%); color: #3e2723; border: 2px double #8d6e63; font-family: Georgia, serif; }
+        .theme-pontilhado { background-color: #f8fafc; background-image: radial-gradient(rgba(100, 116, 139, 0.38) 1.2px, transparent 1.2px); background-size: 18px 18px; color: #0f172a; border: 1px solid #cbd5e1; }
+        .theme-tactical { background-color: #0f172a; background-image: linear-gradient(rgba(249, 115, 22, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(249, 115, 22, 0.05) 1px, transparent 1px); background-size: 20px 20px; color: #f1f5f9; border: 1px solid rgba(249, 115, 22, 0.55); font-family: ui-monospace, monospace; }
+        .theme-quadriculado { background-color: #f0f5fa; background-image: linear-gradient(rgba(59, 130, 246, 0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.16) 1px, transparent 1px); background-size: 20px 20px; color: #1e3a5f; border: 1px solid #bfdbfe; }
+        .polaroid-card { background: #ffffff; padding: 6px 6px 16px 6px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28); border-radius: 4px; }
+    </style>
+</head>
+<body class="pb-24 md:pb-12">
+    <canvas id="fx-canvas"></canvas>
+    <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto z-50 flex flex-col gap-2 pointer-events-none max-w-sm ml-auto"></div>
+
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <img src="./icon-192.png" alt="Hero Goals" class="w-10 h-10 rounded-xl border border-hero-orange/60 object-cover">
+                <div>
+                    <h1 class="font-display font-bold text-xl tracking-wider text-white leading-none">HERO GOALS <span class="text-hero-orange">2027</span></h1>
+                    <p class="text-[11px] text-slate-400 uppercase tracking-widest">Sistema Tático de Evolução</p>
+                </div>
+            </div>
+            <nav class="hidden md:flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+                <button onclick="switchTab('missions')" data-tab="missions" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-crosshairs"></i> Missões</button>
+                <button onclick="switchTab('focus')" data-tab="focus" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-fire"></i> Foco</button>
+                <button onclick="switchTab('diary')" data-tab="diary" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-book-journal-whills"></i> Diário</button>
+                <button onclick="switchTab('shop')" data-tab="shop" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-store"></i> Loja</button>
+                <button onclick="switchTab('badges')" data-tab="badges" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-medal"></i> Insígnias</button>
+            </nav>
+            <div class="flex items-center gap-2">
+                <button onclick="openMissionModal()" class="bg-hero-orange hover:bg-orange-500 text-white font-semibold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nova Meta</span></button>
+                <button id="sound-toggle-btn" onclick="toggleSound()" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-hero-emerald"><i class="fa-solid fa-volume-high"></i></button>
+                <button onclick="openSettingsModal()" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-300"><i class="fa-solid fa-gear"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 pt-5 space-y-5">
+        <section class="glass-panel rounded-2xl p-4 md:p-5 border border-slate-700/60 shadow-2xl">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                <div class="lg:col-span-5 flex items-center gap-4">
+                    <div class="relative shrink-0">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-hero-navy to-slate-900 border-2 border-hero-gold flex items-center justify-center"><i class="fa-solid fa-user-astronaut text-3xl text-hero-gold"></i></div>
+                        <span id="hero-level-badge" class="absolute -bottom-2 -right-2 bg-hero-orange text-white font-display font-bold text-xs px-2 py-0.5 rounded-lg border-2 border-slate-900">NV 1</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 id="hero-name-display" class="font-display font-bold text-2xl text-white truncate">Herói 2027</h2>
+                            <button onclick="editHeroName()" class="text-slate-400 hover:text-hero-orange p-1"><i class="fa-solid fa-pen-to-square text-sm"></i></button>
+                        </div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-hero-emerald mb-2">Classe: Recruta de 2027</p>
+                        <div class="flex justify-between text-[11px] text-slate-300 mb-1"><span>XP de Evolução</span><span id="hero-xp-text">0 / 500 XP</span></div>
+                        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80"><div id="hero-xp-bar" class="h-full bg-gradient-to-r from-hero-orange to-amber-400 transition-all duration-500" style="width:0%"></div></div>
+                    </div>
+                </div>
+                <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-slate-900/80 rounded-xl p-3 border border-amber-500/20"><span class="text-[11px] text-slate-400"><i class="fa-solid fa-coins text-hero-gold"></i> Ouro</span><p id="hero-gold" class="font-display font-bold text-2xl text-hero-gold mt-1">0</p></div>
+                    <div class="bg-slate-900/80 rounded-xl p-3 border border-orange-500/20"><span class="text-[11px] text-slate-400"><i class="fa-solid fa-fire text-hero-orange"></i> Streak</span><p id="hero-streak" class="font-display font-bold text-2xl text-hero-orange mt-1">1 dia</p></div>
+                    <div class="bg-slate-900/80 rounded-xl p-3 border border-emerald-500/20"><span class="text-[11px] text-slate-400"><i class="fa-solid fa-circle-check text-hero-emerald"></i> Concluídas</span><p id="hero-completed-count" class="font-display font-bold text-2xl text-hero-emerald mt-1">0/0</p></div>
+                    <div class="bg-slate-900/80 rounded-xl p-3 border border-blue-500/20"><span class="text-[11px] text-slate-400"><i class="fa-solid fa-chart-line text-blue-400"></i> Progresso</span><p id="hero-overall-pct" class="font-display font-bold text-2xl text-blue-400 mt-1">0%</p></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-missions" class="space-y-4">
+            <div class="glass-panel rounded-2xl p-4 flex flex-col md:flex-row gap-3">
+                <input id="search-input" type="text" placeholder="Buscar missão..." oninput="renderMissions()" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                <select id="pillar-filter" onchange="renderMissions()" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200">
+                    <option value="all">Todos os pilares</option>
+                    <option value="personal">Crescimento Pessoal</option>
+                    <option value="spiritual">Ego Espiritual</option>
+                    <option value="professional">Crescimento Profissional</option>
+                </select>
+                <select id="status-filter" onchange="renderMissions()" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200">
+                    <option value="all">Todos os estados</option>
+                    <option value="pending">Pendentes</option>
+                    <option value="in_progress">Em Andamento</option>
+                    <option value="completed">Concluídas</option>
+                </select>
+            </div>
+            <div id="missions-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <section id="tab-focus" class="hidden space-y-4">
+            <div class="glass-panel rounded-2xl p-4"><h3 class="font-display font-bold text-xl text-white">Foco Tático (até 3 metas ativas)</h3></div>
+            <div id="focus-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </section>
+
+        <section id="tab-diary" class="hidden space-y-4">
+            <div class="glass-panel rounded-2xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div><h3 class="font-display font-bold text-xl text-white">Diário do Herói (+30 XP / +10 Ouro)</h3><p id="diary-stats" class="text-xs text-slate-400">0 registros</p></div>
+                    <div class="flex flex-wrap gap-2">
+                        <select id="diary-theme" onchange="applyDiaryTheme()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200">
+                            <option value="theme-pautado">Caderno Pautado</option>
+                            <option value="theme-pergaminho">Diário Clássico (Pergaminho)</option>
+                            <option value="theme-pontilhado">Bullet Journal (Pontilhado)</option>
+                            <option value="theme-tactical">Tactical Dark</option>
+                            <option value="theme-quadriculado">Quadriculado</option>
+                        </select>
+                        <input id="diary-tag-input" type="text" placeholder="Etiqueta..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white w-28">
+                        <input id="diary-tag-color" type="color" value="#f97316" class="h-9 w-10 rounded-lg bg-slate-900 border border-slate-700 cursor-pointer">
+                    </div>
+                </div>
+                <div id="diary-page-preview" class="theme-pautado rounded-2xl p-4 space-y-3">
+                    <input id="diary-title" type="text" placeholder="Título do registro..." class="w-full bg-transparent font-bold text-lg focus:outline-none border-b border-current/20 pb-1">
+                    <textarea id="diary-content" rows="5" placeholder="Como foi o dia..." class="w-full bg-transparent text-sm focus:outline-none resize-none"></textarea>
+                    <div class="flex flex-wrap items-center gap-2 pt-2">
+                        <label class="cursor-pointer bg-slate-900/80 text-white px-3 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-camera"></i> Foto / Galeria<input type="file" accept="image/*" capture="environment" onchange="handleDiaryPhoto(event)" class="hidden"></label>
+                        <button onclick="saveDiaryEntry()" class="ml-auto bg-hero-emerald hover:bg-emerald-500 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs"><i class="fa-solid fa-floppy-disk"></i> Salvar Página</button>
+                    </div>
+                    <div id="diary-draft-photos" class="flex flex-wrap gap-3"></div>
+                </div>
+            </div>
+            <div id="diary-entries" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <section id="tab-shop" class="hidden space-y-4"><div id="shop-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div></section>
+        <section id="tab-badges" class="hidden space-y-4"><div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"></div></section>
+    </main>
+
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 glass-panel border-t border-slate-800 pb-safe flex justify-around py-2">
+        <button onclick="switchTab('missions')" class="flex flex-col items-center text-[11px] text-slate-300"><i class="fa-solid fa-crosshairs text-base"></i>Missões</button>
+        <button onclick="switchTab('focus')" class="flex flex-col items-center text-[11px] text-slate-300"><i class="fa-solid fa-fire text-base"></i>Foco</button>
+        <button onclick="switchTab('diary')" class="flex flex-col items-center text-[11px] text-slate-300"><i class="fa-solid fa-book-journal-whills text-base"></i>Diário</button>
+        <button onclick="switchTab('shop')" class="flex flex-col items-center text-[11px] text-slate-300"><i class="fa-solid fa-store text-base"></i>Loja</button>
+        <button onclick="switchTab('badges')" class="flex flex-col items-center text-[11px] text-slate-300"><i class="fa-solid fa-medal text-base"></i>Insígnias</button>
+    </nav>
+
+    <div id="mission-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-5 w-full max-w-md space-y-3">
+            <h3 id="mission-modal-title" class="font-display font-bold text-xl text-white">Nova Missão</h3>
+            <input type="hidden" id="mission-id">
+            <input id="mission-title" type="text" placeholder="Título da meta..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+            <textarea id="mission-desc" rows="2" placeholder="Critério de conclusão..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></textarea>
+            <div class="grid grid-cols-2 gap-2">
+                <select id="mission-pillar" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"><option value="personal">Pessoal</option><option value="spiritual">Espiritual</option><option value="professional">Profissional</option></select>
+                <select id="mission-rank" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"><option value="C">Rank C (100 XP)</option><option value="B">Rank B (200 XP)</option><option value="A">Rank A (350 XP)</option><option value="S">Rank S (500 XP)</option></select>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeMissionModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm">Cancelar</button>
+                <button onclick="saveMission()" class="px-4 py-2 rounded-xl bg-hero-orange text-white font-semibold text-sm">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-5 w-full max-w-md space-y-3">
+            <h3 class="font-display font-bold text-xl text-white">Backup & Modo Herói</h3>
+            <div class="flex gap-2">
+                <button onclick="exportBackup()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-xl text-sm font-semibold"><i class="fa-solid fa-download"></i> Exportar JSON</button>
+                <label class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-xl text-sm font-semibold text-center cursor-pointer"><i class="fa-solid fa-upload"></i> Importar<input type="file" accept=".json" onchange="importBackup(event)" class="hidden"></label>
+            </div>
+            <button onclick="resetZeroHero()" class="w-full bg-rose-950/70 border border-rose-500/40 text-rose-200 py-2.5 rounded-xl text-sm font-semibold">Começar do Zero (Sem metas pré-carregadas)</button>
+            <button onclick="document.getElementById('settings-modal').classList.add('hidden')" class="w-full bg-slate-900 text-slate-400 py-2 rounded-xl text-xs">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'HERO_GOALS_2027_STATE_V1';
+        const RANK_REWARDS = { C: [100, 25], B: [200, 50], A: [350, 90], S: [500, 150] };
+        const DEFAULT_GOALS = [
+            { id: 'g1', title: 'Construir um corpo de dar inveja', desc: 'Consistência de treino e composição corporal.', pillar: 'personal', rank: 'A', status: 'pending', focus: false },
+            { id: 'g2', title: 'Ler pelo menos 12 livros', desc: 'Média de 1 livro por mês.', pillar: 'personal', rank: 'B', status: 'pending', focus: false },
+            { id: 'g3', title: 'Escrever no Diário', desc: 'Registro regular de reflexões e progresso.', pillar: 'personal', rank: 'C', status: 'pending', focus: false },
+            { id: 'g4', title: 'Ver o mar mais vezes', desc: 'Pausas junto ao litoral para recarregar.', pillar: 'spiritual', rank: 'C', status: 'pending', focus: true },
+            { id: 'g5', title: 'Zerar pelo menos 3 jogos', desc: 'Concluir histórias até os créditos.', pillar: 'spiritual', rank: 'C', status: 'pending', focus: false },
+            { id: 'g6', title: 'Publicar meus livros', desc: 'Fechar edição, capa e lançamento.', pillar: 'professional', rank: 'S', status: 'pending', focus: true },
+            { id: 'g7', title: 'Criar aplicativos e soluções com IA', desc: 'Colocar ferramentas úteis em produção.', pillar: 'professional', rank: 'A', status: 'pending', focus: true },
+            { id: 'g8', title: 'Criar operação de renda extra', desc: 'Estruturar canal com margem e recorrência.', pillar: 'professional', rank: 'A', status: 'pending', focus: false }
+        ];
+        const SHOP_ITEMS = [
+            { id: 's1', name: 'Noite de Cinema / Série Sem Culpa', cost: 120, icon: 'fa-film' },
+            { id: 's2', name: 'Jantar Especial / Peça Nova', cost: 250, icon: 'fa-utensils' },
+            { id: 's3', name: 'Fim de Semana de Descompressão', cost: 500, icon: 'fa-umbrella-beach' }
+        ];
+
+        let state = loadState(), draftPhotos = [], soundEnabled = true;
+
+        function loadState() {
+            try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (_) {}
+            return { name: 'Herói 2027', xp: 0, gold: 0, streak: 1, goals: structuredClone(DEFAULT_GOALS), diary: [], purchases: [] };
+        }
+        function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        function beep(freq = 660, duration = 0.12) {
+            if (!soundEnabled) return;
+            try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.frequency.value = freq; gain.gain.value = 0.05; osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + duration); } catch (_) {}
+        }
+        function toast(msg, color = 'border-hero-orange') {
+            const el = document.createElement('div');
+            el.className = `glass-panel border-l-4 ${color} text-white text-xs px-4 py-3 rounded-xl shadow-lg`;
+            el.textContent = msg;
+            document.getElementById('toast-container').appendChild(el);
+            setTimeout(() => el.remove(), 2800);
+        }
+        function burstConfetti() {
+            const canvas = document.getElementById('fx-canvas'), ctx = canvas.getContext('2d');
+            canvas.width = innerWidth; canvas.height = innerHeight;
+            const parts = Array.from({ length: 45 }, () => ({ x: canvas.width / 2, y: canvas.height / 2, vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.8) * 12, color: ['#f97316', '#10b981', '#f59e0b', '#38bdf8'][Math.floor(Math.random() * 4)], life: 45 }));
+            (function step() { ctx.clearRect(0, 0, canvas.width, canvas.height); parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.life--; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 6, 6); }); if (parts.some(p => p.life > 0)) requestAnimationFrame(step); })();
+        }
+        function switchTab(tab) {
+            ['missions', 'focus', 'diary', 'shop', 'badges'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+            document.querySelectorAll('.nav-btn').forEach(b => { const active = b.dataset.tab === tab; b.classList.toggle('bg-hero-orange', active); b.classList.toggle('text-white', active); });
+            renderAll();
+        }
+        function renderHeader() {
+            const level = Math.floor(state.xp / 500) + 1, xpInLevel = state.xp % 500;
+            const completed = state.goals.filter(g => g.status === 'completed').length, total = state.goals.length;
+            document.getElementById('hero-name-display').textContent = state.name;
+            document.getElementById('hero-level-badge').textContent = `NV ${level}`;
+            document.getElementById('hero-xp-text').textContent = `${xpInLevel} / 500 XP`;
+            document.getElementById('hero-xp-bar').style.width = `${(xpInLevel / 500) * 100}%`;
+            document.getElementById('hero-gold').textContent = state.gold;
+            document.getElementById('hero-streak').textContent = `${state.streak} dia`;
+            document.getElementById('hero-completed-count').textContent = `${completed}/${total}`;
+            document.getElementById('hero-overall-pct').textContent = `${total ? Math.round((completed / total) * 100) : 0}%`;
+        }
+        function renderMissions() {
+            const q = document.getElementById('search-input').value.toLowerCase(), pillar = document.getElementById('pillar-filter').value, status = document.getElementById('status-filter').value;
+            const filtered = state.goals.filter(g => (!q || g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q)) && (pillar === 'all' || g.pillar === pillar) && (status === 'all' || g.status === status));
+            document.getElementById('missions-grid').innerHTML = filtered.map(g => {
+                const [xp, gold] = RANK_REWARDS[g.rank] || [100, 25], done = g.status === 'completed';
+                return `<div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 border ${done ? 'border-emerald-500/40' : 'border-slate-700/60'}"><div><div class="flex items-center justify-between gap-2 mb-2"><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-hero-gold">Rank ${g.rank} • +${xp} XP / +${gold} Ouro</span><button onclick="toggleFocus('${g.id}')" class="${g.focus ? 'text-amber-400' : 'text-slate-500'}"><i class="fa-solid fa-star"></i></button></div><h4 class="font-bold text-white ${done ? 'line-through text-slate-400' : ''}">${g.title}</h4><p class="text-xs text-slate-400 mt-1">${g.desc || ''}</p></div><div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800"><button onclick="cycleStatus('${g.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-hero-orange/20 text-orange-300'}">${done ? 'Concluída' : 'Concluir'}</button><div class="flex gap-2"><button onclick="openMissionModal('${g.id}')" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-pen"></i></button><button onclick="deleteMission('${g.id}')" class="text-slate-400 hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button></div></div></div>`;
+            }).join('') || '<p class="text-slate-400 text-sm col-span-full">Nenhuma missão encontrada.</p>';
+        }
+        function cycleStatus(id) {
+            const g = state.goals.find(x => x.id === id); if (!g) return;
+            const [xp, gold] = RANK_REWARDS[g.rank] || [100, 25];
+            if (g.status !== 'completed') { g.status = 'completed'; state.xp += xp; state.gold += gold; beep(880, 0.16); burstConfetti(); toast(`Missão concluída! +${xp} XP e +${gold} Ouro`, 'border-hero-emerald'); }
+            else { g.status = 'pending'; state.xp = Math.max(0, state.xp - xp); toast('Missão reaberta.', 'border-slate-500'); }
+            saveState(); renderAll();
+        }
+        function toggleFocus(id) {
+            const g = state.goals.find(x => x.id === id); if (!g) return;
+            if (!g.focus && state.goals.filter(x => x.focus).length >= 3) return toast('Máximo de 3 metas em Foco.', 'border-rose-500');
+            g.focus = !g.focus; saveState(); renderAll();
+        }
+        function openMissionModal(id = null) {
+            document.getElementById('mission-modal').classList.remove('hidden');
+            if (id) { const g = state.goals.find(x => x.id === id); document.getElementById('mission-modal-title').textContent = 'Editar Missão'; document.getElementById('mission-id').value = g.id; document.getElementById('mission-title').value = g.title; document.getElementById('mission-desc').value = g.desc; document.getElementById('mission-pillar').value = g.pillar; document.getElementById('mission-rank').value = g.rank; }
+            else { document.getElementById('mission-modal-title').textContent = 'Nova Missão'; document.getElementById('mission-id').value = ''; document.getElementById('mission-title').value = ''; document.getElementById('mission-desc').value = ''; }
+        }
+        function closeMissionModal() { document.getElementById('mission-modal').classList.add('hidden'); }
+        function saveMission() {
+            const id = document.getElementById('mission-id').value, title = document.getElementById('mission-title').value.trim(); if (!title) return;
+            const payload = { title, desc: document.getElementById('mission-desc').value.trim(), pillar: document.getElementById('mission-pillar').value, rank: document.getElementById('mission-rank').value };
+            if (id) Object.assign(state.goals.find(x => x.id === id), payload);
+            else state.goals.unshift({ id: `g_${Date.now()}`, status: 'pending', focus: false, ...payload });
+            saveState(); closeMissionModal(); renderAll(); toast('Missão salva!');
+        }
+        function deleteMission(id) { state.goals = state.goals.filter(x => x.id !== id); saveState(); renderAll(); }
+        function applyDiaryTheme() { document.getElementById('diary-page-preview').className = `${document.getElementById('diary-theme').value} rounded-2xl p-4 space-y-3`; }
+        function handleDiaryPhoto(e) {
+            const file = e.target.files?.[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const s = Math.min(1, 720 / img.width); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); draftPhotos.push(c.toDataURL('image/jpeg', 0.72)); renderDraftPhotos(); }; img.src = reader.result; };
+            reader.readAsDataURL(file);
+        }
+        function renderDraftPhotos() { document.getElementById('diary-draft-photos').innerHTML = draftPhotos.map((src, i) => `<div class="polaroid-card w-24" style="transform:rotate(${i % 2 ? '-2deg' : '2deg'})"><img src="${src}" class="w-full h-20 object-cover rounded-sm"></div>`).join(''); }
+        function saveDiaryEntry() {
+            const title = document.getElementById('diary-title').value.trim() || 'Registro do Dia', content = document.getElementById('diary-content').value.trim();
+            if (!content && !draftPhotos.length) return;
+            state.diary.unshift({ id: `d_${Date.now()}`, date: new Date().toLocaleDateString('pt-BR'), theme: document.getElementById('diary-theme').value, tag: document.getElementById('diary-tag-input').value.trim(), tagColor: document.getElementById('diary-tag-color').value, title, content, photos: [...draftPhotos] });
+            state.xp += 30; state.gold += 10; draftPhotos = []; document.getElementById('diary-title').value = ''; document.getElementById('diary-content').value = ''; renderDraftPhotos(); saveState(); renderAll(); toast('Página salva! +30 XP / +10 Ouro', 'border-hero-emerald');
+        }
+        function renderDiary() {
+            document.getElementById('diary-stats').textContent = `${state.diary.length} registro(s)`;
+            document.getElementById('diary-entries').innerHTML = state.diary.map(d => `<article class="${d.theme} rounded-2xl p-4 space-y-2"><div class="flex items-center justify-between text-xs opacity-80"><span>${d.date}</span>${d.tag ? `<span class="px-2 py-0.5 rounded-full text-white font-semibold" style="background:${d.tagColor}">${d.tag}</span>` : ''}</div><h4 class="font-bold text-base">${d.title}</h4><p class="text-sm whitespace-pre-line">${d.content}</p><div class="flex flex-wrap gap-2 pt-2">${(d.photos || []).map(src => `<div class="polaroid-card w-28"><img src="${src}" class="w-full h-24 object-cover"></div>`).join('')}</div></article>`).join('');
+        }
+        function renderFocus() { document.getElementById('focus-grid').innerHTML = state.goals.filter(g => g.focus).map(g => `<div class="glass-panel rounded-2xl p-4 border border-hero-orange/40"><span class="text-[11px] text-hero-orange font-bold uppercase">Foco Ativo • Rank ${g.rank}</span><h4 class="font-bold text-white mt-1">${g.title}</h4><p class="text-xs text-slate-400 mt-1">${g.desc || ''}</p></div>`).join('') || '<p class="text-slate-400 text-sm col-span-full">Nenhuma meta em foco.</p>'; }
+        function renderShop() { document.getElementById('shop-grid').innerHTML = SHOP_ITEMS.map(item => `<div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3"><div><i class="fa-solid ${item.icon} text-2xl text-hero-gold"></i><h4 class="font-bold text-white mt-2">${item.name}</h4></div><button onclick="buyItem('${item.id}')" class="bg-hero-gold text-slate-950 font-bold py-2 rounded-xl text-xs">Resgatar • ${item.cost} Ouro</button></div>`).join(''); }
+        function buyItem(id) { const item = SHOP_ITEMS.find(x => x.id === id); if (state.gold < item.cost) return toast('Ouro insuficiente.', 'border-rose-500'); state.gold -= item.cost; state.purchases.push({ id, date: new Date().toISOString() }); saveState(); renderAll(); toast(`Recompensa resgatada: ${item.name}`, 'border-amber-400'); }
+        function renderBadges() {
+            const completed = state.goals.filter(g => g.status === 'completed').length;
+            const badges = [{ name: 'Primeiro Passo', ok: completed >= 1, icon: 'fa-flag' }, { name: 'Cronista 2027', ok: state.diary.length >= 1, icon: 'fa-feather' }, { name: 'Veterano', ok: completed >= 5, icon: 'fa-shield' }, { name: 'Lenda', ok: state.xp >= 1500, icon: 'fa-crown' }];
+            document.getElementById('badges-grid').innerHTML = badges.map(b => `<div class="glass-panel rounded-2xl p-4 text-center ${b.ok ? 'border-amber-400/60' : 'opacity-45'}"><i class="fa-solid ${b.icon} text-2xl ${b.ok ? 'text-hero-gold' : 'text-slate-500'}"></i><p class="font-bold text-sm text-white mt-2">${b.name}</p></div>`).join('');
+        }
+        function editHeroName() { const next = prompt('Nome do Herói:', state.name); if (next && next.trim()) { state.name = next.trim(); saveState(); renderHeader(); } }
+        function toggleSound() { soundEnabled = !soundEnabled; document.getElementById('sound-toggle-btn').innerHTML = soundEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark text-slate-500"></i>'; }
+        function openSettingsModal() { document.getElementById('settings-modal').classList.remove('hidden'); }
+        function exportBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'hero-goals-2027-backup.json'; a.click(); }
+        function importBackup(e) { const file = e.target.files?.[0]; if (!file) return; const r = new FileReader(); r.onload = () => { state = JSON.parse(r.result); saveState(); renderAll(); toast('Backup restaurado!'); }; r.readAsText(file); }
+        function resetZeroHero() { if (!confirm('Apagar tudo e começar do zero?')) return; state = { name: 'Novo Herói', xp: 0, gold: 0, streak: 1, goals: [], diary: [], purchases: [] }; saveState(); renderAll(); document.getElementById('settings-modal').classList.add('hidden'); }
+        if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
+        function renderAll() { renderHeader(); renderMissions(); renderFocus(); renderDiary(); renderShop(); renderBadges(); }
+        switchTab('missions');
+    </script>
+</body>
+</html>
