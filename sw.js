@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hero-goals-pwa-v3';
+const CACHE_NAME = 'hero-goals-pwa-v10';
 const APP_SHELL = [
   './',
   './index.html',

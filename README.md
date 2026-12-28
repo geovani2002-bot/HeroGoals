@@ -1,18 +1,9 @@
-# HERO GOALS — PWA v2 (GitHub Pages)
+# HERO GOALS — PWA v5 (GitHub Pages)
 
-Pacote atualizado (**v2**) pronto para subir na raiz do seu repositório no GitHub Pages (`HeroGoals`).
+## Novidades da v5
 
-## Melhorias incluídas na v2
-
-- **IndexedDB + LocalStorage:** fotos do Diário e Missões salvas com alta capacidade no IndexedDB (sem risco de perda silenciosa ao passar de 5 MB), com alerta de cota caso o dispositivo fique sem espaço.
-- **Fuso horário local (Brasília):** substituídos todos os usos de `toISOString()` (UTC) por data local — fim do bug de atraso/XP negativa após as 21h.
-- **Confirmação ao excluir:** modal próprio de confirmação antes de apagar Metas, Missões ou páginas do Diário.
-- **Sanitização HTML e etiquetas seguras:** escape de texto do usuário em todo o app e filtro de etiquetas imune a aspas/caracteres especiais.
-- **Edição de foto em Missões:** exibe status real da foto anexada e permite removê-la.
-- **Service Worker `v2`:** limpa automaticamente o cache da v1 ao publicar no GitHub Pages.
-
-## Como atualizar no GitHub
-
-1. Extraia o ZIP e substitua os arquivos na raiz da branch `main` do repositório `HeroGoals` (especialmente `index.html` e `sw.js`).
-2. Aguarde ~1 minuto o deploy na aba **Actions**.
-3. Feche e abra o app no celular — seus dados já salvos são preservados automaticamente e migrados para o IndexedDB.
+- **Novo ícone oficial** gerado a partir da imagem do herói enviada (sem borda branca, com versão `maskable` para Android e `apple-touch-icon` para iPhone).
+- **Regra obrigatória de 3+ missões por meta:** só é possível concluir uma meta quando ela tiver **pelo menos 3 missões vinculadas** e **todas** estiverem concluídas.
+- **Barrinha de XP/cumprimento + contador `X/Y missões`** direto em cada card de meta e na tela de detalhes.
+- **Retrospectiva Anual completa (20/12):** botão **Retro** no topo (e integração com o lembrete de 20/12) exibindo KPIs do ano, o melhor de cada meta cumprida com suas missões/fotos, o que faltou e opção de salvar o balanço no Diário ou levar pendências ao próximo ano.
+- **Service Worker `v5`:** limpa o cache antigo automaticamente e baixa o novo ícone e código.
