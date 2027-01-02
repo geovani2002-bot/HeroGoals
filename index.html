@@ -2,7 +2,7 @@
 <html lang="pt-BR" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#0f172a">
     <meta name="mobile-web-app-capable" content="yes">
@@ -88,7 +88,18 @@
             --bg-orb-2: rgba(255, 230, 0, 0.20);
         }
 
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: hidden;
+            overscroll-behavior-x: none;
+            touch-action: manipulation;
+        }
         body {
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+            padding-bottom: env(safe-area-inset-bottom);
             background-color: #0b1120;
             color: #f8fafc;
             background-image:
@@ -251,6 +262,34 @@
         .diaro-sidebar {
             background: linear-gradient(180deg, rgba(2, 132, 199, 0.16) 0%, rgba(15, 23, 42, 0.94) 36%);
         }
+    
+        @media (max-width: 640px) {
+            input[type="text"], input[type="number"], input[type="date"], input[type="search"], select, textarea {
+                font-size: 16px !important;
+            }
+            main, section, header, nav {
+                max-width: 100vw;
+                overflow-x: hidden;
+            }
+            .glass-panel {
+                max-width: 100%;
+                overflow-wrap: break-word;
+                word-break: break-word;
+            }
+            .fixed.inset-0 > .glass-panel {
+                max-height: calc(100dvh - 1.5rem);
+                overflow-y: auto;
+                width: 100%;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+        .goal-card-3d, .mission-card-safe {
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: break-word;
+        }
+
     </style>
 </head>
 <body class="pb-24 md:pb-10">
@@ -821,6 +860,12 @@
                     <button onclick="closeSettingsModal(); openQuarterlyReviewModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-rotate"></i> Revisão Trimestral (90d)
                     </button>
+                    <button onclick="closeSettingsModal(); openSmartImportModal()" class="bg-slate-800 hover:bg-slate-700 border accent-border/60 accent-text py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-file-import"></i> Ler Planilha / Print
+                    </button>
+                    <button onclick="closeSettingsModal(); const r = runAutoProgressEngine(true); toast(r.summary, 'border-emerald-400', r.completed > 0);" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-bolt"></i> Recalcular pelo Diário
+                    </button>
                 </div>
                 <button onclick="closeSettingsModal(); loadOfficial2027Dataset()" class="w-full bg-slate-950 hover:bg-slate-800 border border-slate-700 text-emerald-300 py-2 px-3 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-database"></i> Carregar 44 Metas + 173 Missões (5 Pilares)
@@ -984,6 +1029,69 @@
     </div>
 
     
+    
+    <!-- MODAL: IMPORTADOR INTELIGENTE (PLANILHA CSV/XLSX, PRINT/OCR OU TEXTO) -->
+    <div id="smart-import-modal" class="hidden fixed inset-0 z-[76] bg-slate-950/95 backdrop-blur-md flex flex-col p-3 sm:p-5 overflow-y-auto">
+        <div class="glass-panel rounded-2xl p-4 sm:p-6 w-full max-w-2xl mx-auto my-auto border accent-border accent-glow space-y-4 animate-slide-up">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-3">
+                <div class="min-w-0">
+                    <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full accent-soft accent-text border accent-border/40">Leitura Inteligente</span>
+                    <h3 class="font-display font-bold text-xl text-white mt-1">Importar Planilha ou Print</h3>
+                    <p class="text-[11px] text-slate-400">Envie uma planilha (.csv, .tsv ou .xlsx), um print/foto com metas ou cole o texto abaixo.</p>
+                </div>
+                <button type="button" onclick="closeSmartImportModal()" class="w-9 h-9 shrink-0 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-dashed border-slate-600 text-xs font-bold text-white cursor-pointer text-center">
+                    <i class="fa-solid fa-table accent-text"></i> Enviar Planilha (CSV/XLSX)
+                    <input type="file" id="smart-sheet-input" accept=".csv,.tsv,.txt,.xlsx,.xls" class="hidden" onchange="handleSmartSheetFile(event)">
+                </label>
+                <label class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-dashed border-slate-600 text-xs font-bold text-white cursor-pointer text-center">
+                    <i class="fa-solid fa-image accent-text"></i> Ler Print / Foto (OCR)
+                    <input type="file" id="smart-image-input" accept="image/*" class="hidden" onchange="handleSmartImageOCR(event)">
+                </label>
+            </div>
+
+            <div id="smart-ocr-status" class="hidden bg-slate-900/90 border border-slate-700 rounded-xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] font-bold">
+                    <span id="smart-ocr-label" class="text-slate-200">Lendo imagem...</span>
+                    <span id="smart-ocr-pct" class="accent-text">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                    <div id="smart-ocr-bar" class="h-full xp-bar-fill transition-all duration-200" style="width:0%"></div>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="smart-raw-text" class="text-[11px] font-bold uppercase text-slate-300 block">Ou cole o texto / linhas da planilha</label>
+                <textarea id="smart-raw-text" rows="3" placeholder="Ex.: Ler 12 livros no ano&#10;Guardar R$ 12.000 até dezembro&#10;Completar 30 treinos no trimestre" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="parseSmartTextInput()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border accent-border/60 accent-text text-xs font-bold">
+                        <i class="fa-solid fa-magnifying-glass mr-1"></i> Analisar Linhas
+                    </button>
+                    <select id="smart-default-kind" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200">
+                        <option value="goal">Tratar linhas como: Metas</option>
+                        <option value="mission">Tratar linhas como: Missões</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="smart-preview-wrap" class="hidden space-y-2">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-200">
+                    <span>Itens detectados (<span id="smart-preview-count">0</span>)</span>
+                    <button type="button" onclick="toggleAllSmartImportItems()" class="text-[11px] accent-text hover:underline">Marcar/Desmarcar todos</button>
+                </div>
+                <div id="smart-preview-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onclick="closeSmartImportModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Fechar</button>
+                <button type="button" onclick="commitSmartImport()" class="px-5 py-2 rounded-xl accent-bg text-slate-950 text-xs font-extrabold"><i class="fa-solid fa-check mr-1"></i> Importar Selecionados</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: CONCLUSÃO DIRETA DE META COM EVIDÊNCIA (FOTO OU COMENTÁRIO) -->
     <div id="goal-evidence-modal" class="hidden fixed inset-0 z-[75] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
         <div class="glass-panel rounded-2xl p-5 w-full max-w-md border accent-border accent-glow space-y-4 animate-slide-up">
@@ -2587,6 +2695,7 @@
                             <span class="text-[10px] text-slate-400">${escapeHtml(m.deadline || 'Sem prazo')}</span>
                         </div>
                         <h4 class="font-bold text-white ${m.completed ? 'line-through text-slate-400' : ''}">${escapeHtml(m.title)}</h4>
+                        ${renderMissionAutoBadge(m)}
                         ${m.evidenceNote ? `<p class="text-xs text-slate-300 bg-slate-900/80 p-2 rounded-lg"><i class="fa-solid fa-note-sticky mr-1 accent-text"></i>${escapeHtml(m.evidenceNote)}</p>` : ''}
                         ${m.evidencePhoto ? `<div class="polaroid-card w-28"><img src="${m.evidencePhoto}" class="w-full h-20 object-cover"></div>` : ''}
                         <div class="flex justify-between items-center pt-2 border-t border-slate-800">
@@ -2745,6 +2854,10 @@
                     burstFireworks();
                     toast(`Desafio "${ch ? ch.title : ''}" entrou no Hall! (+60 XP)`, 'border-amber-400', true);
                 }
+            }
+            const autoRes = runAutoProgressEngine(true);
+            if (autoRes.advanced > 0 || autoRes.completed > 0) {
+                toast(autoRes.summary, 'border-emerald-400', autoRes.completed > 0);
             }
             evaluateAchievements();
             saveState();
@@ -4350,6 +4463,369 @@
             renderAll();
             if (reopenDetail) openGoalDetailModal(completedId);
             toast(`Meta "${g.title}" concluída com evidência (${calc.xp >= 0 ? '+' : ''}${calc.xp} XP)`, 'border-emerald-400', true);
+        }
+
+    
+        // ===== BLOQUEIO EXTRA DE PINCH-ZOOM (SAFARI/IOS) =====
+        document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+        document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
+
+        // ===== MOTOR DE CUMPRIMENTO AUTOMÁTICO PELO DIÁRIO =====
+        const AUTO_KEYWORD_RULES = [
+            { test: /di[aá]rio|entradas?/, mode: 'diary_count', label: 'Entradas no Diário' },
+            { test: /livro|leit|p[aá]gina/, mode: 'keywords', kws: ['livro', 'leitura', 'li ', 'lido', 'capítulo', 'capitulo', 'página', 'pagina'] },
+            { test: /praia|mar |litoral|orla/, mode: 'keywords', kws: ['praia', 'mar', 'litoral', 'orla', 'areia'] },
+            { test: /treino|academia|muscula|esporte|mobilidade|alongamento|caminhada/, mode: 'keywords', kws: ['treino', 'academia', 'musculação', 'musculacao', 'malhei', 'exercício', 'exercicio', 'esporte', 'alongamento', 'caminhada', 'corrida'] },
+            { test: /jogo|zerar|game/, mode: 'keywords', kws: ['jogo', 'zerei', 'zerar', 'créditos', 'creditos', 'game', 'fase'] },
+            { test: /amigo|encontro|fam[ií]lia|check-?in/, mode: 'keywords', kws: ['amigo', 'encontro', 'café', 'cafe', 'almoço', 'almoco', 'jantar', 'família', 'familia', 'liguei'] },
+            { test: /receita|cozinhar|prato/, mode: 'keywords', kws: ['receita', 'cozinhei', 'prato', 'cozinha'] },
+            { test: /cap[ií]tulo|escrita|escrever/, mode: 'keywords', kws: ['capítulo', 'capitulo', 'escrevi', 'livro', 'texto', 'rascunho'] },
+            { test: /ingl[eê]s|idioma|aula|curso|estudar/, mode: 'keywords', kws: ['inglês', 'ingles', 'idioma', 'aula', 'curso', 'estudei', 'estudo'] },
+            { test: /viagem|viajar/, mode: 'keywords', kws: ['viagem', 'viajei', 'passeio', 'roteiro', 'hotel'] },
+            { test: /gasto|econom|guardar|invest|aporte|r\$/, mode: 'keywords', kws: ['guardei', 'aporte', 'investi', 'economizei', 'paguei', 'dívida', 'divida', 'r$'] }
+        ];
+
+        function inferMissionAutoRule(m) {
+            const title = (m.title || '').toLowerCase();
+            const numMatch = title.match(/\b(\d{1,4})\b/);
+            if (!numMatch) return null;
+            const target = Number(numMatch[1]);
+            // Avoid matching years (2024-2035) or week numbers like "18 semanas" as small target unless sensible
+            if (!Number.isFinite(target) || target < 2 || target > 500) return null;
+            if (/\b20[2-3]\d\b/.test(numMatch[1])) return null;
+            for (const rule of AUTO_KEYWORD_RULES) {
+                if (rule.test.test(title)) {
+                    return { target, mode: rule.mode, kws: rule.kws || [] };
+                }
+            }
+            return null;
+        }
+
+        function computeAutoProgressForMission(m) {
+            const rule = (m.autoTarget && Number(m.autoTarget) > 0)
+                ? { target: Number(m.autoTarget), mode: m.autoMode || 'keywords', kws: (m.autoKeywords || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean) }
+                : inferMissionAutoRule(m);
+            if (!rule) return null;
+
+            const mYear = Number(m.year || state.activeYear);
+            const entries = (state.diary || []).filter(d => {
+                const dy = Number((d.date || '').slice(0, 4));
+                return !dy || dy === mYear;
+            });
+
+            let current = 0;
+            if (rule.mode === 'diary_count') {
+                current = entries.length;
+            } else {
+                entries.forEach(d => {
+                    const txt = `${d.title || ''} ${d.tag || ''} ${d.content || ''}`.toLowerCase();
+                    const linked = d.goalId && m.goalId && d.goalId === m.goalId;
+                    const matchedKw = rule.kws.some(k => k && txt.includes(k));
+                    if (linked || matchedKw) current++;
+                });
+            }
+            const remaining = Math.max(0, rule.target - current);
+            const pct = Math.min(100, Math.round((current / rule.target) * 100));
+            return { current, target: rule.target, remaining, pct, rule };
+        }
+
+        function renderMissionAutoBadge(m) {
+            const ap = computeAutoProgressForMission(m);
+            if (!ap) return '';
+            const statusTxt = ap.remaining === 0 ? 'Alvo atingido!' : `faltam ${ap.remaining}`;
+            return `
+                <div class="space-y-1 bg-slate-950/60 border border-slate-800 rounded-xl px-2.5 py-2">
+                    <div class="flex items-center justify-between gap-2 text-[10px] font-bold">
+                        <span class="accent-text"><i class="fa-solid fa-bolt mr-1"></i>Auto (Diário): ${ap.current}/${ap.target}</span>
+                        <span class="${ap.remaining === 0 ? 'text-emerald-300' : 'text-slate-300'}">${statusTxt}</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                        <div class="h-full xp-bar-fill transition-all duration-300" style="width:${ap.pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function runAutoProgressEngine(allowComplete = true) {
+            let advanced = 0, completed = 0;
+            (state.missions || []).forEach(m => {
+                const ap = computeAutoProgressForMission(m);
+                if (!ap) return;
+                const prev = Number(m.autoCurrent || 0);
+                if (ap.current > prev) advanced++;
+                m.autoCurrent = ap.current;
+                if (allowComplete && !m.completed && ap.remaining === 0) {
+                    m.completed = true;
+                    m.completedAt = getLocalDateTimeStr();
+                    m.evidenceNote = m.evidenceNote || `Concluída automaticamente pelo Diário (${ap.current}/${ap.target} registros).`;
+                    state.xp += (MISSION_XP[m.rank] || 80);
+                    completed++;
+                }
+            });
+            if (completed > 0) burstFireworks();
+            const summary = completed > 0
+                ? `${completed} missão(ões) concluída(s) automaticamente pelo Diário!`
+                : (advanced > 0 ? `${advanced} missão(ões) avançaram com base no Diário.` : 'Progresso recalculado — nenhuma missão nova avançou.');
+            return { advanced, completed, summary };
+        }
+
+        // ===== IMPORTADOR INTELIGENTE (PLANILHA CSV/XLSX, PRINT/OCR OU TEXTO) =====
+        let smartImportDraft = [];
+        let smartAllChecked = true;
+
+        function openSmartImportModal() {
+            smartImportDraft = [];
+            document.getElementById('smart-preview-wrap').classList.add('hidden');
+            document.getElementById('smart-ocr-status').classList.add('hidden');
+            document.getElementById('smart-raw-text').value = '';
+            document.getElementById('smart-import-modal').classList.remove('hidden');
+        }
+
+        function closeSmartImportModal() {
+            document.getElementById('smart-import-modal').classList.add('hidden');
+        }
+
+        function loadExternalScript(src) {
+            return new Promise((resolve, reject) => {
+                if (document.querySelector(`script[src="${src}"]`)) return resolve();
+                const s = document.createElement('script');
+                s.src = src;
+                s.onload = resolve;
+                s.onerror = () => reject(new Error('Falha ao carregar biblioteca (verifique a internet).'));
+                document.head.appendChild(s);
+            });
+        }
+
+        function splitCsvLine(line, sep) {
+            const out = [];
+            let cur = '', inQ = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+                    else inQ = !inQ;
+                } else if (ch === sep && !inQ) {
+                    out.push(cur.trim()); cur = '';
+                } else cur += ch;
+            }
+            out.push(cur.trim());
+            return out;
+        }
+
+        function detectPillarFromText(str) {
+            const s = (str || '').toLowerCase();
+            if (/sa[uú]de|corpo|peso|treino|esporte|sono|bem-estar/.test(s)) return 'health';
+            if (/finan|dinheiro|r\$|renda|invest|reserva|d[ií]vida|gasto/.test(s)) return 'finance';
+            if (/carreira|neg[oó]cio|livro|publicar|ia |mvp|portf[oó]lio|cliente|trabalho/.test(s)) return 'career';
+            if (/relaciona|lazer|praia|mar|amigo|fam[ií]lia|viagem|jogo/.test(s)) return 'relationships';
+            return 'development';
+        }
+
+        function rowsToSmartDraft(rows) {
+            if (!rows || !rows.length) return [];
+            const header = rows[0].map(c => String(c || '').toLowerCase().trim());
+            const looksHeader = header.some(h => /t[ií]tulo|meta|miss[aã]o|marco|pilar|rank|descri/.test(h));
+            const dataRows = looksHeader ? rows.slice(1) : rows;
+            const colIdx = (rx) => header.findIndex(h => rx.test(h));
+            const iTitle = looksHeader ? colIdx(/t[ií]tulo|meta$|miss[aã]o \/ marco|miss[aã]o/) : 0;
+            const iDesc = looksHeader ? colIdx(/descri|evid/) : -1;
+            const iPillar = looksHeader ? colIdx(/pilar/) : -1;
+            const iRank = looksHeader ? colIdx(/rank/) : -1;
+            const isMissionSheet = looksHeader && header.some(h => /miss[aã]o \/ marco|etapa|trimestre/.test(h));
+            const defaultKind = isMissionSheet ? 'mission' : (document.getElementById('smart-default-kind')?.value || 'goal');
+
+            const out = [];
+            dataRows.forEach(r => {
+                const title = String((iTitle >= 0 ? r[iTitle] : r[0]) || r[0] || '').trim();
+                if (!title || title.length < 3) return;
+                const desc = iDesc >= 0 ? String(r[iDesc] || '').trim() : '';
+                const pillarRaw = iPillar >= 0 ? String(r[iPillar] || '') : '';
+                const rankRaw = (iRank >= 0 ? String(r[iRank] || '') : 'B').toUpperCase().trim();
+                out.push({
+                    checked: true,
+                    kind: defaultKind,
+                    title,
+                    desc,
+                    pillar: detectPillarFromText(pillarRaw || title),
+                    rank: ['S', 'A', 'B', 'C'].includes(rankRaw) ? rankRaw : 'B'
+                });
+            });
+            return out;
+        }
+
+        async function handleSmartSheetFile(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const name = (file.name || '').toLowerCase();
+            try {
+                let rows = [];
+                if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+                    toast('Carregando leitor de Excel...', 'border-sky-400');
+                    await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
+                    const buf = await file.arrayBuffer();
+                    const wb = XLSX.read(buf, { type: 'array' });
+                    const sheetName = wb.SheetNames.find(n => /meta/i.test(n)) || wb.SheetNames[0];
+                    rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+                } else {
+                    const text = await file.text();
+                    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                    const sep = lines[0]?.includes(';') ? ';' : (lines[0]?.includes('\t') ? '\t' : ',');
+                    rows = lines.map(l => splitCsvLine(l, sep));
+                }
+                smartImportDraft = rowsToSmartDraft(rows);
+                renderSmartPreview();
+            } catch (err) {
+                toast('Não foi possível ler a planilha. Tente salvar como CSV ou colar o texto.', 'border-rose-500');
+            }
+            e.target.value = '';
+        }
+
+        async function handleSmartImageOCR(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const wrap = document.getElementById('smart-ocr-status');
+            const label = document.getElementById('smart-ocr-label');
+            const pctEl = document.getElementById('smart-ocr-pct');
+            const bar = document.getElementById('smart-ocr-bar');
+            wrap.classList.remove('hidden');
+            label.textContent = 'Carregando leitor OCR...';
+            pctEl.textContent = '5%';
+            bar.style.width = '5%';
+            try {
+                await loadExternalScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+                const url = URL.createObjectURL(file);
+                try {
+                    const res = await Tesseract.recognize(url, 'por+eng', {
+                        logger: m => {
+                            if (m.status) label.textContent = m.status;
+                            if (typeof m.progress === 'number') {
+                                const p = Math.round(m.progress * 100);
+                                pctEl.textContent = p + '%';
+                                bar.style.width = p + '%';
+                            }
+                        }
+                    });
+                    const rawText = (res?.data?.text || '').trim();
+                    document.getElementById('smart-raw-text').value = rawText;
+                    parseSmartTextInput();
+                    label.textContent = 'Leitura concluída! Revise os itens abaixo.';
+                    pctEl.textContent = '100%';
+                    bar.style.width = '100%';
+                } finally {
+                    URL.revokeObjectURL(url);
+                }
+            } catch (err) {
+                label.textContent = 'OCR indisponível offline. Cole o texto manualmente.';
+                toast('Não foi possível ler a imagem agora. Verifique a internet ou cole o texto.', 'border-rose-500');
+            }
+            e.target.value = '';
+        }
+
+        function parseSmartTextInput() {
+            const txt = (document.getElementById('smart-raw-text').value || '').trim();
+            if (!txt) return toast('Cole algum texto ou envie um arquivo primeiro.', 'border-amber-400');
+            const kind = document.getElementById('smart-default-kind').value;
+            const lines = txt.split(/\r?\n/).map(l => l.replace(/^[•\-*\d.\)\[\]\s]+/, '').trim()).filter(l => l.length >= 4);
+            smartImportDraft = lines.map(line => ({
+                checked: true,
+                kind,
+                title: line.slice(0, 120),
+                desc: '',
+                pillar: detectPillarFromText(line),
+                rank: 'B'
+            }));
+            renderSmartPreview();
+        }
+
+        function renderSmartPreview() {
+            const wrap = document.getElementById('smart-preview-wrap');
+            const list = document.getElementById('smart-preview-list');
+            const countEl = document.getElementById('smart-preview-count');
+            if (!smartImportDraft.length) {
+                wrap.classList.add('hidden');
+                return toast('Nenhum item válido encontrado.', 'border-amber-400');
+            }
+            wrap.classList.remove('hidden');
+            countEl.textContent = String(smartImportDraft.length);
+            list.innerHTML = smartImportDraft.map((item, idx) => `
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-start gap-2.5">
+                    <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="smartImportDraft[${idx}].checked=this.checked" class="mt-1 accent-emerald-400 shrink-0">
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                        <input type="text" value="${escapeHtml(item.title)}" oninput="smartImportDraft[${idx}].title=this.value" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        <div class="flex flex-wrap gap-1.5">
+                            <select onchange="smartImportDraft[${idx}].kind=this.value" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200">
+                                <option value="goal" ${item.kind === 'goal' ? 'selected' : ''}>Meta</option>
+                                <option value="mission" ${item.kind === 'mission' ? 'selected' : ''}>Missão</option>
+                            </select>
+                            <select onchange="smartImportDraft[${idx}].pillar=this.value" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200">
+                                ${PILLAR_KEYS.map(pk => `<option value="${pk}" ${item.pillar === pk ? 'selected' : ''}>${PILLAR_SHORT[pk]}</option>`).join('')}
+                            </select>
+                            <select onchange="smartImportDraft[${idx}].rank=this.value" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200">
+                                <option value="S" ${item.rank === 'S' ? 'selected' : ''}>Rank S</option>
+                                <option value="A" ${item.rank === 'A' ? 'selected' : ''}>Rank A</option>
+                                <option value="B" ${item.rank === 'B' ? 'selected' : ''}>Rank B</option>
+                                <option value="C" ${item.rank === 'C' ? 'selected' : ''}>Rank C</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleAllSmartImportItems() {
+            smartAllChecked = !smartAllChecked;
+            smartImportDraft.forEach(x => { x.checked = smartAllChecked; });
+            renderSmartPreview();
+        }
+
+        function commitSmartImport() {
+            const picked = smartImportDraft.filter(x => x.checked && (x.title || '').trim());
+            if (!picked.length) return toast('Selecione pelo menos 1 item para importar.', 'border-amber-400');
+            const existingGoals = new Set(state.goals.filter(g => g.year === state.activeYear).map(g => (g.title || '').toLowerCase().trim()));
+            const existingMissions = new Set(state.missions.map(m => (m.title || '').toLowerCase().trim()));
+            let addedG = 0, addedM = 0, skipped = 0;
+
+            picked.forEach(item => {
+                const title = item.title.trim();
+                const key = title.toLowerCase();
+                if (item.kind === 'goal') {
+                    if (existingGoals.has(key)) { skipped++; return; }
+                    state.goals.unshift({
+                        id: `goal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        year: state.activeYear,
+                        title,
+                        desc: item.desc || '',
+                        pillar: item.pillar || 'development',
+                        rank: item.rank || 'B',
+                        deadline: '',
+                        favorite: false,
+                        status: 'pending'
+                    });
+                    existingGoals.add(key);
+                    addedG++;
+                } else {
+                    if (existingMissions.has(key)) { skipped++; return; }
+                    const firstGoal = state.goals.find(g => g.year === state.activeYear);
+                    state.missions.push({
+                        id: `mis_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        goalId: firstGoal ? firstGoal.id : '',
+                        year: state.activeYear,
+                        title,
+                        desc: item.desc || '',
+                        rank: item.rank || 'C',
+                        completed: false,
+                        evidenceText: '',
+                        evidencePhoto: null
+                    });
+                    existingMissions.add(key);
+                    addedM++;
+                }
+            });
+
+            saveState();
+            closeSmartImportModal();
+            renderAll();
+            toast(`Importados: ${addedG} meta(s), ${addedM} missão(ões)${skipped ? ` (${skipped} já existiam)` : ''}`, 'border-emerald-400', true);
         }
 
     </script>
